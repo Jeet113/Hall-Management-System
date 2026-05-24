@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - Hall Management System</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card card-elevated">
+            <div class="auth-header">
+                <div class="auth-logo">
+                    <div class="logo-icon">🎓</div>
+                    <h1>Create Account</h1>
+                    <p>Join the Hall Management System as a student</p>
+                </div>
+            </div>
+            
+            <form id="signupForm" class="auth-form">
+                <div class="form-grid">
+                    <div class="form-group required">
+                        <div class="input-group">
+                            <input type="text" id="studentId" name="studentId" placeholder="Enter 7-digit student ID" pattern="[0-9]{7}" maxlength="7" required>
+                            <div class="input-icon"></div>
+                        </div>
+                        <small id="studentId-error" class="error-message" style="display: none;"></small>
+                        <small class="help-text">Enter your 7-digit student ID</small>
+                    </div>
+                    
+                    <div class="form-group required">
+                        <div class="input-group">
+                                                <input type="text" id="firstName" name="firstName" class="form-control" 
+                           placeholder="Enter your first name" 
+                           pattern="[a-zA-Z\s'\-]+" 
+                           title="First name must contain only letters, spaces, apostrophes, and hyphens"
+                           required>
+                            <div class="input-icon"></div>
+                        </div>
+                        <small id="firstName-error" class="error-message" style="display: none;"></small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <div class="input-group">
+                                                <input type="text" id="middleName" name="middleName" class="form-control" 
+                           placeholder="Enter your middle name (optional)" 
+                           pattern="[a-zA-Z\s'\-]+" 
+                           title="Middle name must contain only letters, spaces, apostrophes, and hyphens">
+                            <div class="input-icon"></div>
+                        </div>
+                        <small id="middleName-error" class="error-message" style="display: none;"></small>
+                    </div>
+                    
+                    <div class="form-group required">
+                        <div class="input-group">
+                                                <input type="text" id="lastName" name="lastName" class="form-control" 
+                           placeholder="Enter your last name" 
+                           pattern="[a-zA-Z\s'\-]+" 
+                           title="Last name must contain only letters, spaces, apostrophes, and hyphens"
+                           required>
+                            <div class="input-icon"></div>
+                        </div>
+                        <small id="lastName-error" class="error-message" style="display: none;"></small>
+                    </div>
+                </div>
+                
+                <div class="form-group required">
+                    <div class="input-group">
+                        <textarea id="address" name="address" rows="3" placeholder="Enter your address" required></textarea>
+                        <div class="input-icon"></div>
+                    </div>
+                    <small id="address-error" class="error-message" style="display: none;"></small>
+                </div>
+                
+                <div class="form-grid">
+                    <div class="form-group">
+                        <div class="input-group">
+                            <input type="text" id="roomNumber" name="roomNumber" placeholder="Room number (optional)">
+                            <div class="input-icon"></div>
+                        </div>
+                        <small class="help-text">Leave empty if not assigned yet</small>
+                    </div>
+                    
+                    <div class="form-group required">
+                        <div class="input-group">
+                            <input type="email" id="universityEmail" name="universityEmail" placeholder="University email address" required>
+                            <div class="input-icon"></div>
+                        </div>
+                        <small id="universityEmail-error" class="error-message" style="display: none;"></small>
+                    </div>
+                </div>
+                
+                <div class="form-grid">
+                    <div class="form-group required">
+                        <div class="input-group">
+                            <input type="tel" id="phone" name="phone" placeholder="11-digit phone number" pattern="[0-9]{11}" maxlength="11" required>
+                            <div class="input-icon"></div>
+                        </div>
+                        <small id="phone-error" class="error-message" style="display: none;"></small>
+                    </div>
+                    
+                    <div class="form-group required">
+                        <div class="input-group">
+                            <input type="password" id="password" name="password" placeholder="Create a password" required>
+                            <div class="input-icon"></div>
+                            <button type="button" class="password-toggle" onclick="togglePassword('password')">
+                                <span id="password-toggle-icon"></span>
+                            </button>
+                        </div>
+                        <small id="password-error" class="error-message" style="display: none;"></small>
+                    </div>
+                </div>
+                
+                <div class="points-display">
+                    <div class="points-info">
+                        <div class="points-icon">⭐</div>
+                        <div class="points-content">
+                            <label>Base Points</label>
+                            <input type="number" id="pointsBase" name="pointsBase" value="0" readonly>
+                            <small>Points calculated based on your student ID batch</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="checkbox">
+                        <input type="checkbox" id="terms" required>
+                        <span>I agree to the <a href="#" class="auth-link">Terms of Service</a> and <a href="#" class="auth-link">Privacy Policy</a></span>
+                    </label>
+                    <small id="terms-error" class="error-message" style="display: none;"></small>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-full btn-lg">
+                    <span class="btn-text">Create Account</span>
+                    <div class="btn-loader" style="display: none;">
+                        <div class="spinner"></div>
+                    </div>
+                </button>
+            </form>
+            
+            <div class="auth-divider">
+                <span>or</span>
+            </div>
+            
+            <div class="auth-footer">
+                <p>Already have an account? <a href="login.html" class="auth-link">Sign in</a></p>
+                <p><a href="index.html" class="auth-link-secondary">← Back to Home</a></p>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/app.js"></script>
+    <script>
+        // Validation functions
+        function validateStudentId(studentId) {
+            return /^\d{7}$/.test(studentId);
+        }
+
+        function validateEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        function validatePhone(phone) {
+            return /^\d{11}$/.test(phone);
+        }
+
+        function showFieldError(fieldId, message) {
+            const field = document.getElementById(fieldId);
+            const errorElement = document.getElementById(`${fieldId}-error`);
+            
+            if (!field) return; // Safeguard if element not present
+            const group = field.closest('.form-group');
+            if (group) {
+                group.classList.add('error');
+            }
+            if (errorElement) {
+                errorElement.textContent = message;
+                errorElement.style.display = 'block';
+            }
+        }
+
+        function clearFieldError(fieldId) {
+            const field = document.getElementById(fieldId);
+            const errorElement = document.getElementById(`${fieldId}-error`);
+            if (!field) return; // Skip if field not present (backward compatibility)
+            const group = field.closest('.form-group');
+            if (group) {
+                group.classList.remove('error');
+            }
+            if (errorElement) errorElement.style.display = 'none';
+        }
+
+        function clearAllErrors() {
+            // Updated list to reflect split name fields; middleName optional
+            ['studentId', 'firstName', 'middleName', 'lastName', 'address', 'universityEmail', 'phone', 'password', 'terms'].forEach(clearFieldError);
+        }
+
+        function togglePassword(fieldId) {
+            const field = document.getElementById(fieldId);
+            const icon = document.getElementById(`${fieldId}-toggle-icon`);
+            
+            if (field.type === 'password') {
+                field.type = 'text';
+                icon.textContent = '🙈';
+            } else {
+                field.type = 'password';
+                icon.textContent = '👁️';
+            }
+        }
+
+        function showLoader() {
+            const button = document.querySelector('#signupForm button[type="submit"]');
+            const btnText = button.querySelector('.btn-text');
+            const btnLoader = button.querySelector('.btn-loader');
+            
+            button.disabled = true;
+            btnText.style.display = 'none';
+            btnLoader.style.display = 'flex';
+        }
+
+        function hideLoader() {
+            const button = document.querySelector('#signupForm button[type="submit"]');
+            const btnText = button.querySelector('.btn-text');
+            const btnLoader = button.querySelector('.btn-loader');
+            
+            button.disabled = false;
+            btnText.style.display = 'block';
+            btnLoader.style.display = 'none';
+        }
+
+        // Calculate points based on student ID
+        document.getElementById('studentId').addEventListener('input', function() {
+            const studentId = this.value;
+            let points = 0;
+            
+            if (studentId.length >= 2) {
+                const prefix = studentId.substring(0, 2);
+                switch (prefix) {
+                    case '20': points = 4; break;
+                    case '21': points = 3; break;
+                    case '22': points = 2; break;
+                    case '23': points = 1; break;
+                    default: points = 0;
+                }
+                
+                // Add visual feedback for points calculation
+                const pointsDisplay = document.querySelector('.points-display');
+                pointsDisplay.style.transform = 'scale(1.02)';
+                setTimeout(() => pointsDisplay.style.transform = 'scale(1)', 200);
+            }
+            
+            document.getElementById('pointsBase').value = points;
+            
+            // Validate student ID
+            if (studentId.length > 0) {
+                if (validateStudentId(studentId)) {
+                    clearFieldError('studentId');
+                    this.closest('.form-group').classList.add('success');
+                } else if (studentId.length === 7) {
+                    showFieldError('studentId', 'Student ID must contain only numbers');
+                }
+            }
+        });
+
+        // Real-time validation
+        function validateName(name) {
+            return /^[a-zA-Z\s'-]+$/.test(name);
+        }
+
+        document.getElementById('firstName').addEventListener('blur', function() {
+            const firstName = this.value.trim();
+            if (firstName && firstName.length < 1) {
+                showFieldError('firstName', 'First name is required');
+            } else if (firstName && !validateName(firstName)) {
+                showFieldError('firstName', 'First name must contain only letters, spaces, hyphens, and apostrophes');
+            } else if (firstName) {
+                clearFieldError('firstName');
+                this.closest('.form-group').classList.add('success');
+            }
+        });
+
+        document.getElementById('middleName').addEventListener('blur', function() {
+            const middleName = this.value.trim();
+            if (middleName && !validateName(middleName)) {
+                showFieldError('middleName', 'Middle name must contain only letters, spaces, hyphens, and apostrophes');
+            } else {
+                clearFieldError('middleName');
+                if (middleName) {
+                    this.closest('.form-group').classList.add('success');
+                }
+            }
+        });
+
+        document.getElementById('lastName').addEventListener('blur', function() {
+            const lastName = this.value.trim();
+            if (lastName && lastName.length < 1) {
+                showFieldError('lastName', 'Last name is required');
+            } else if (lastName && !validateName(lastName)) {
+                showFieldError('lastName', 'Last name must contain only letters, spaces, hyphens, and apostrophes');
+            } else if (lastName) {
+                clearFieldError('lastName');
+                this.closest('.form-group').classList.add('success');
+            }
+        });
+
+        document.getElementById('address').addEventListener('blur', function() {
+            const address = this.value.trim();
+            if (address && address.length < 10) {
+                showFieldError('address', 'Please provide a complete address');
+            } else if (address) {
+                clearFieldError('address');
+                this.closest('.form-group').classList.add('success');
+            }
+        });
+
+        document.getElementById('universityEmail').addEventListener('blur', function() {
+            const email = this.value.trim();
+            if (email && !validateEmail(email)) {
+                showFieldError('universityEmail', 'Please enter a valid email address');
+            } else if (email) {
+                clearFieldError('universityEmail');
+                this.closest('.form-group').classList.add('success');
+            }
+        });
+
+        document.getElementById('phone').addEventListener('blur', function() {
+            const phone = this.value.trim();
+            if (phone && !validatePhone(phone)) {
+                showFieldError('phone', 'Phone number must be exactly 11 digits');
+            } else if (phone) {
+                clearFieldError('phone');
+                this.closest('.form-group').classList.add('success');
+            }
+        });
+
+        document.getElementById('password').addEventListener('input', function() {
+            const password = this.value;
+            if (password.length > 0) {
+                if (password.length < 6) {
+                    showFieldError('password', 'Password must be at least 6 characters long');
+                } else {
+                    clearFieldError('password');
+                    this.closest('.form-group').classList.add('success');
+                }
+            }
+        });
+
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearAllErrors();
+            
+            const formData = new FormData(e.target);
+            const signupData = {
+                studentId: formData.get('studentId').trim(),
+                firstName: formData.get('firstName').trim(),
+                middleName: formData.get('middleName')?.trim() || null,
+                lastName: formData.get('lastName').trim(),
+                address: formData.get('address').trim(),
+                roomNumber: formData.get('roomNumber')?.trim() || null,
+                universityEmail: formData.get('universityEmail').trim(),
+                phone: formData.get('phone').trim(),
+                password: formData.get('password')
+            };
+            
+            // Client-side validation
+            let hasErrors = false;
+            
+            if (!signupData.studentId) {
+                showFieldError('studentId', 'Student ID is required');
+                hasErrors = true;
+            } else if (!validateStudentId(signupData.studentId)) {
+                showFieldError('studentId', 'Student ID must be exactly 7 digits');
+                hasErrors = true;
+            }
+            
+            // Validate name fields
+            if (!signupData.firstName) {
+                showFieldError('firstName', 'First name is required');
+                hasErrors = true;
+            } else if (!validateName(signupData.firstName)) {
+                showFieldError('firstName', 'First name must be 1-100 characters and contain only letters, spaces, apostrophes, and hyphens');
+                hasErrors = true;
+            }
+            
+            if (signupData.middleName && !validateName(signupData.middleName)) {
+                showFieldError('middleName', 'Middle name must be 1-100 characters and contain only letters, spaces, apostrophes, and hyphens');
+                hasErrors = true;
+            }
+            
+            if (!signupData.lastName) {
+                showFieldError('lastName', 'Last name is required');
+                hasErrors = true;
+            } else if (!validateName(signupData.lastName)) {
+                showFieldError('lastName', 'Last name must be 1-100 characters and contain only letters, spaces, apostrophes, and hyphens');
+                hasErrors = true;
+            }
+            
+            if (!signupData.address) {
+                showFieldError('address', 'Address is required');
+                hasErrors = true;
+            } else if (signupData.address.length < 10) {
+                showFieldError('address', 'Please provide a complete address');
+                hasErrors = true;
+            }
+            
+            if (!signupData.universityEmail) {
+                showFieldError('universityEmail', 'University email is required');
+                hasErrors = true;
+            } else if (!validateEmail(signupData.universityEmail)) {
+                showFieldError('universityEmail', 'Please enter a valid email address');
+                hasErrors = true;
+            }
+            
+            if (!signupData.phone) {
+                showFieldError('phone', 'Phone number is required');
+                hasErrors = true;
+            } else if (!validatePhone(signupData.phone)) {
+                showFieldError('phone', 'Phone number must be exactly 11 digits');
+                hasErrors = true;
+            }
+            
+            if (!signupData.password) {
+                showFieldError('password', 'Password is required');
+                hasErrors = true;
+            } else if (signupData.password.length < 6) {
+                showFieldError('password', 'Password must be at least 6 characters long');
+                hasErrors = true;
+            }
+            
+            if (!document.getElementById('terms').checked) {
+                showFieldError('terms', 'You must agree to the terms and conditions');
+                hasErrors = true;
+            }
+            
+            if (hasErrors) return;
+            
+            showLoader();
+            
+            try {
+                const response = await fetch('http://localhost:8080/api/auth/signup/student', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(signupData)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showNotification('Account created successfully! Redirecting to login...', 'success');
+                    
+                    // Success animation
+                    document.querySelector('.auth-card').style.transform = 'scale(1.02)';
+                    setTimeout(() => {
+                        document.querySelector('.auth-card').style.transform = 'scale(1)';
+                    }, 200);
+                    
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 2000);
+                } else {
+                    showNotification(result.error || 'Signup failed', 'error');
+                    
+                    // Shake animation on error
+                    document.querySelector('.auth-card').style.animation = 'shake 0.5s ease-in-out';
+                    setTimeout(() => {
+                        document.querySelector('.auth-card').style.animation = '';
+                    }, 500);
+                }
+            } catch (error) {
+                showNotification('Network error. Please try again.', 'error');
+                
+                // Shake animation on error
+                document.querySelector('.auth-card').style.animation = 'shake 0.5s ease-in-out';
+                setTimeout(() => {
+                    document.querySelector('.auth-card').style.animation = '';
+                }, 500);
+            } finally {
+                hideLoader();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Management - Admin Dashboard</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>Hall Management</h2>
+        </div>
+        <div class="nav-menu">
+            <a href="dashboard_admin.html" class="nav-link">Dashboard</a>
+            <a href="admin_students.html" class="nav-link">Students</a>
+            <a href="admin_payments.html" class="nav-link active">Payments</a>
+            <a href="admin_notices.html" class="nav-link">Notices</a>
+            <a href="admin_complaints.html" class="nav-link">Complaints</a>
+            <a href="admin_room_allocation.html" class="nav-link">Room Allocation</a>
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-secondary" onclick="toggleTheme()">🌙</button>
+            <button class="btn btn-outline" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Payment Management</h1>
+            <p>Manage and verify student payments</p>
+        </div>
+
+        <div class="payments-grid">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Add Manual Payment</h3>
+                </div>
+                <div class="card-body">
+                    <form id="addPaymentForm">
+                        <div class="form-group">
+                            <label for="studentId">Student ID</label>
+                            <input type="text" id="studentId" required pattern="[0-9]{7}">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="paymentType">Payment Type</label>
+                            <select id="paymentType" required>
+                                <option value="">Select Type</option>
+                                <option value="DINING">Dining Fee (Monthly)</option>
+                                <option value="HALL">Hall Fee (6-month intervals)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="amount">Amount</label>
+                            <input type="number" id="amount" step="0.01" min="0" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="monthOrInterval">Month/Interval</label>
+                            <input type="text" id="monthOrInterval" required>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary btn-full">Add Payment</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Unverified Payments</h3>
+                </div>
+                <div class="card-body">
+                    <div id="unverifiedPayments">
+                        <div class="loading">Loading unverified payments...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Verified Payments</h3>
+                </div>
+                <div class="card-body">
+                    <div id="verifiedPayments">
+                        <div class="loading">Loading verified payments...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Payment Statistics</h3>
+                </div>
+                <div class="card-body">
+                    <div id="paymentStats" class="stats-grid">
+                        <div class="stat-card">
+                            <h4>Total Payments</h4>
+                            <p id="totalPayments">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Verified Payments</h4>
+                            <p id="verifiedCount">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Unverified Payments</h4>
+                            <p id="unverifiedCount">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Total Amount</h4>
+                            <p id="totalAmount">$0.00</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Check authentication and role
+        if (!localStorage.getItem('token') || localStorage.getItem('role') !== 'ROLE_ADMIN') {
+            window.location.href = 'login.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUnverifiedPayments();
+            loadVerifiedPayments();
+            loadPaymentStats();
+        });
+
+        // Add Payment Form Handler
+        document.getElementById('addPaymentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const paymentData = {
+                studentId: document.getElementById('studentId').value,
+                type: document.getElementById('paymentType').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                monthOrInterval: document.getElementById('monthOrInterval').value
+            };
+
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/payments/add', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify(paymentData)
+                });
+
+                if (response.ok) {
+                    showNotification('Payment added successfully', 'success');
+                    e.target.reset();
+                    loadUnverifiedPayments();
+                    loadPaymentStats();
+                } else {
+                    const result = await response.json();
+                    showNotification(result.error || 'Failed to add payment', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error', 'error');
+            }
+        });
+
+        async function verifyPayment(paymentId) {
+            try {
+                const response = await fetch(`http://localhost:8080/api/admin/payments/verify/${paymentId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    showNotification('Payment verified successfully', 'success');
+                    loadUnverifiedPayments();
+                    loadVerifiedPayments();
+                    loadPaymentStats();
+                } else {
+                    const result = await response.json();
+                    showNotification(result.error || 'Failed to verify payment', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error', 'error');
+            }
+        }
+
+        async function loadUnverifiedPayments() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch('http://localhost:8080/api/admin/payments/unverified', {
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    const payments = await response.json();
+                    
+                    if (payments.length === 0) {
+                        document.getElementById('unverifiedPayments').innerHTML = '<p>No unverified payments</p>';
+                        return;
+                    }
+
+                    const paymentsHtml = payments.map(payment => `
+                        <div class="payment-item">
+                            <div class="payment-header">
+                                <h4>${payment.studentName} (${payment.studentId})</h4>
+                                <button class="btn btn-sm btn-primary" onclick="verifyPayment(${payment.paymentId})">
+                                    Verify Payment
+                                </button>
+                            </div>
+                            <div class="payment-details">
+                                <p><strong>Type:</strong> ${payment.paymentType}</p>
+                                <p><strong>Amount:</strong> $${payment.amount}</p>
+                                <p><strong>Period:</strong> ${payment.monthOrInterval}</p>
+                                <p><strong>Email:</strong> ${payment.studentEmail}</p>
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    document.getElementById('unverifiedPayments').innerHTML = paymentsHtml;
+                } else {
+                    document.getElementById('unverifiedPayments').innerHTML = '<p>Error loading payments</p>';
+                }
+            } catch (error) {
+                document.getElementById('unverifiedPayments').innerHTML = '<p>Error loading payments</p>';
+            }
+        }
+
+        async function loadPaymentStats() {
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/payments/stats', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const stats = await response.json();
+                    document.getElementById('totalPayments').textContent = stats.totalPayments;
+                    document.getElementById('verifiedCount').textContent = stats.verifiedCount;
+                    document.getElementById('unverifiedCount').textContent = stats.unverifiedCount;
+                    document.getElementById('totalAmount').textContent = `$${stats.totalAmount.toFixed(2)}`;
+                }
+            } catch (error) {
+                console.error('Error loading payment stats:', error);
+            }
+        }
+
+        async function loadVerifiedPayments() {
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/payments/verified', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const payments = await response.json();
+                    
+                    if (payments.length === 0) {
+                        document.getElementById('verifiedPayments').innerHTML = '<p>No verified payments</p>';
+                        return;
+                    }
+
+                    const paymentsHtml = payments.slice(0, 10).map(payment => `
+                        <div class="payment-item">
+                            <div class="payment-header">
+                                <h4>${payment.studentName} (${payment.studentId})</h4>
+                                <span class="status verified">✅ Verified</span>
+                            </div>
+                            <div class="payment-details">
+                                <p><strong>Type:</strong> ${payment.paymentType}</p>
+                                <p><strong>Amount:</strong> $${payment.amount}</p>
+                                <p><strong>Period:</strong> ${payment.monthOrInterval}</p>
+                                <p><strong>Email:</strong> ${payment.studentEmail}</p>
+                                <p><strong>Verified On:</strong> ${payment.verificationDate ? new Date(payment.verificationDate).toLocaleString() : 'N/A'}</p>
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    document.getElementById('verifiedPayments').innerHTML = paymentsHtml;
+                } else {
+                    document.getElementById('verifiedPayments').innerHTML = '<p>Error loading verified payments</p>';
+                }
+            } catch (error) {
+                document.getElementById('verifiedPayments').innerHTML = '<p>Error loading payments</p>';
+            }
+        }
+    </script>
+</body>
+</html>

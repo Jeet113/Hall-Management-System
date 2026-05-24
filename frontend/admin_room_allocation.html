@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room Allocation - Hall Management</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>Hall Management</h2>
+        </div>
+                <div class="nav-menu">
+            <a href="dashboard_admin.html" class="nav-link">Dashboard</a>
+            <a href="admin_students.html" class="nav-link">Students</a>
+            <a href="admin_payments.html" class="nav-link">Payments</a>
+            <a href="admin_notices.html" class="nav-link">Notices</a>
+            <a href="admin_complaints.html" class="nav-link">Complaints</a>
+            <a href="admin_room_allocation.html" class="nav-link active">Room Allocation</a>
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-secondary" onclick="toggleTheme()">🌙</button>
+            <button class="btn btn-outline" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="page-header">
+            <h1>🏠 Room Allocation Management</h1>
+            <p>Manage room assignments for student groups</p>
+        </div>
+        
+        <!-- Current Status -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3>📊 Current Status</h3>
+                <button class="btn btn-sm btn-secondary" onclick="loadStatus()">🔄 Refresh</button>
+            </div>
+            <div class="card-body">
+                <div id="currentStatus" class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">🏠</div>
+                        <div class="stat-content">
+                            <h3 id="totalRooms">-</h3>
+                            <p>Total Rooms</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🔓</div>
+                        <div class="stat-content">
+                            <h3 id="availableRooms">-</h3>
+                            <p>Available Rooms</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">👥</div>
+                        <div class="stat-content">
+                            <h3 id="readyGroups">-</h3>
+                            <p>Groups Ready</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">⏳</div>
+                        <div class="stat-content">
+                            <h3 id="pendingGroups">-</h3>
+                            <p>Pending Groups</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Allocation Controls -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3>🎛️ Allocation Controls</h3>
+            </div>
+            <div class="card-body">
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4>🚀 Start Allocation</h4>
+                        </div>
+                        <div class="card-body">
+                            <p>Run the room allocation algorithm based on:</p>
+                            <ul style="margin: 1rem 0; padding-left: 1.5rem;">
+                                <li>Creator's current room preference</li>
+                                <li>Group total points (higher priority)</li>
+                                <li>Preference submission time</li>
+                            </ul>
+                            <button class="btn btn-primary btn-full" onclick="startAllocation()" id="allocateBtn">
+                                🏠 Allocate Rooms
+                            </button>
+                            <!-- <button class="btn btn-secondary btn-full mt-2" onclick="debugAllocation()">
+                                
+                            </button>
+                            <button class="btn btn-info btn-full mt-2" onclick="testConnection()">
+                               
+                            </button> -->
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h4>🧹 Clear Assignments</h4>
+                        </div>
+                        <div class="card-body">
+                            <p>Remove all current room assignments to start fresh.</p>
+                            <div class="mt-3" style="background: var(--surface-color); padding: 1rem; border-radius: 0.5rem;">
+                                <small style="color: var(--warning-color);">⚠️ This action cannot be undone!</small>
+                            </div>
+                            <button class="btn btn-warning btn-full mt-3" onclick="clearAllAssignments()" id="clearBtn">
+                                🗑️ Clear All Assignments
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Allocation Results -->
+        <div class="card" id="resultsCard" style="display: none;">
+            <div class="card-header">
+                <h3>📈 Allocation Results</h3>
+                <button class="btn btn-sm btn-outline" onclick="hideResults()">❌ Hide</button>
+            </div>
+            <div class="card-body">
+                <div id="allocationResults"></div>
+            </div>
+        </div>
+        
+        <!-- Groups Ready for Allocation -->
+        <div class="card">
+            <div class="card-header">
+                <h3>👥 Groups Ready for Allocation</h3>
+                <button class="btn btn-sm btn-secondary" onclick="loadGroups()">🔄 Refresh</button>
+            </div>
+            <div class="card-body">
+                <div id="groupsList">
+                    <div class="loading">Loading groups...</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Algorithm Explanation -->
+        <div class="card">
+            <div class="card-header">
+                <h3>🧮 Allocation Algorithm</h3>
+            </div>
+            <div class="card-body">
+                <div class="dashboard-grid">
+                    <div class="action-card">
+                        <div class="action-icon">🎯</div>
+                        <div class="action-title">Phase 1: Creator Priority</div>
+                        <div class="action-desc">If creator's current room is in preferences, allocate it. Resolve conflicts by highest points.</div>
+                    </div>
+                    <div class="action-card">
+                        <div class="action-icon">📊</div>
+                        <div class="action-title">Phase 2: Point Ranking</div>
+                        <div class="action-desc">Sort remaining groups by total points (desc), then by preference submission time (asc).</div>
+                    </div>
+                    <div class="action-card">
+                        <div class="action-icon">🏠</div>
+                        <div class="action-title">Phase 3: Room Assignment</div>
+                        <div class="action-desc">Allocate rooms from group preferences in order, or any available room if preferences unavailable.</div>
+                    </div>
+                    <div class="action-card">
+                        <div class="action-icon">📢</div>
+                        <div class="action-title">Phase 4: Notification</div>
+                        <div class="action-desc">Update student records and post allocation notice with detailed results.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/app.js"></script>
+    <script>
+        // Initialize page
+        function initializePage() {
+            // Set theme
+            if (!localStorage.getItem('theme')) {
+                localStorage.setItem('theme', 'dark');
+            }
+            
+            // Check authentication
+            if (!localStorage.getItem('token') || localStorage.getItem('role') !== 'ROLE_ADMIN') {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            loadStatus();
+            loadGroups();
+        }
+        
+        // Load current status
+        async function loadStatus() {
+            try {
+                // Load groups ready for allocation
+                const groupsResponse = await fetch('http://localhost:8080/api/admin/groups/ready-for-allocation', {
+                    headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+                });
+                
+                if (groupsResponse.ok) {
+                    const readyGroups = await groupsResponse.json();
+                    document.getElementById('readyGroups').textContent = readyGroups.length;
+                }
+                
+                // Load all groups to calculate pending
+                const allGroupsResponse = await fetch('http://localhost:8080/api/admin/groups', {
+                    headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+                });
+                
+                if (allGroupsResponse.ok) {
+                    const allGroups = await allGroupsResponse.json();
+                    const pendingGroups = allGroups.filter(g => !g.preferencesSubmittedAt).length;
+                    document.getElementById('pendingGroups').textContent = pendingGroups;
+                }
+                
+                // Calculate room statistics
+                document.getElementById('totalRooms').textContent = '108'; // 4 floors * 27 rooms
+                
+                // Load students to calculate available rooms
+                const studentsResponse = await fetch('http://localhost:8080/api/admin/students', {
+                    headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+                });
+                
+                if (studentsResponse.ok) {
+                    const students = await studentsResponse.json();
+                    const occupiedRooms = new Set(students.map(s => s.roomNumber).filter(r => r));
+                    document.getElementById('availableRooms').textContent = 108 - occupiedRooms.size;
+                }
+                
+            } catch (error) {
+                showNotification('Failed to load status', 'error');
+            }
+        }
+        
+        // Load groups ready for allocation
+        async function loadGroups() {
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/groups/ready-for-allocation', {
+                    headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+                });
+                
+                if (response.ok) {
+                    const groups = await response.json();
+                    displayGroups(groups);
+                } else {
+                    document.getElementById('groupsList').innerHTML = '<p class="text-error">Failed to load groups</p>';
+                }
+            } catch (error) {
+                document.getElementById('groupsList').innerHTML = '<p class="text-error">Network error loading groups</p>';
+            }
+        }
+        
+        // Display groups
+        function displayGroups(groups) {
+            if (groups.length === 0) {
+                document.getElementById('groupsList').innerHTML = `
+                    <div class="text-center">
+                        <div class="action-card" style="max-width: 400px; margin: 0 auto;">
+                            <div class="action-icon">📭</div>
+                            <div class="action-title">No Groups Ready</div>
+                            <div class="action-desc">No groups have submitted their room preferences yet</div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            const groupsHtml = groups.map((group, index) => `
+                <div class="group-item">
+                    <div class="group-header">
+                        <h4>Group #${group.groupId}</h4>
+                        <div>
+                            <span class="slots-available">${group.totalPoints} points</span>
+                            <span class="status submitted">Ready</span>
+                        </div>
+                    </div>
+                    <div class="group-info">
+                        <p><strong>👨‍🎓 Creator:</strong> ${group.creator.name} (${group.creator.studentId})</p>
+                        <p><strong>🏠 Current Room:</strong> ${group.creator.roomNumber || 'Not assigned'}</p>
+                        <p><strong>👥 Members:</strong> ${group.members.length}/4</p>
+                        <p><strong>📅 Submitted:</strong> ${new Date(group.preferencesSubmittedAt).toLocaleString()}</p>
+                    </div>
+                    <div class="preferences-display">
+                        <h5>🏠 Room Preferences:</h5>
+                        <div class="preferences-grid">
+                            ${group.preferences.map((pref, i) => `
+                                <div class="stat-item">
+                                    <label>#${i + 1}</label>
+                                    <span style="color: ${group.creator.roomNumber == pref ? 'var(--success-color)' : 'var(--text-primary)'}">
+                                        Room ${pref} ${group.creator.roomNumber == pref ? '(Current)' : ''}
+                                    </span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="members-list">
+                        <h5>👥 Group Members:</h5>
+                        <div class="member-grid">
+                            ${group.members.map(member => `
+                                <div class="member-item">
+                                    <strong>${member.name}</strong>
+                                    <small>${member.studentId}</small>
+                                    <small>${member.totalPoints} pts</small>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('groupsList').innerHTML = groupsHtml;
+        }
+        
+        // Start room allocation
+        async function startAllocation() {
+            const allocateBtn = document.getElementById('allocateBtn');
+            const originalText = allocateBtn.innerHTML;
+            
+            if (!confirm('🏠 Start room allocation process?\n\nThis will assign rooms to all groups based on the allocation algorithm.\n\nProceed?')) {
+                return;
+            }
+            
+            allocateBtn.disabled = true;
+            allocateBtn.innerHTML = '⏳ Allocating Rooms...';
+            
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/room-allocation/allocate', {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    showNotification('✅ Room allocation completed successfully!', 'success');
+                    displayAllocationResults(result);
+                    loadStatus();
+                    loadGroups();
+                } else {
+                    showNotification(`❌ Allocation failed: ${result.error || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                showNotification(`🌐 Network error: ${error.message}`, 'error');
+            } finally {
+                allocateBtn.disabled = false;
+                allocateBtn.innerHTML = originalText;
+            }
+        }
+        
+        // Clear all room assignments
+        async function clearAllAssignments() {
+            const clearBtn = document.getElementById('clearBtn');
+            const originalText = clearBtn.innerHTML;
+            
+            if (!confirm('🗑️ Clear ALL room assignments?\n\n⚠️ This will remove all students from their rooms and cannot be undone!\n\nAre you sure?')) {
+                return;
+            }
+            
+            if (!confirm('⚠️ FINAL CONFIRMATION ⚠️\n\nThis will clear ALL room assignments for ALL students.\n\nType YES in your mind and click OK to proceed.')) {
+                return;
+            }
+            
+            clearBtn.disabled = true;
+            clearBtn.innerHTML = '⏳ Clearing Assignments...';
+            
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/room-allocation/clear', {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    showNotification(`✅ Cleared assignments for ${result.clearedCount} students`, 'success');
+                    loadStatus();
+                    loadGroups();
+                } else {
+                    showNotification(`❌ Clear failed: ${result.error || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                showNotification(`🌐 Network error: ${error.message}`, 'error');
+            } finally {
+                clearBtn.disabled = false;
+                clearBtn.innerHTML = originalText;
+            }
+        }
+        
+        // Display allocation results
+        function displayAllocationResults(result) {
+            const resultsHtml = `
+                <div class="stats-grid mb-4">
+                    <div class="stat-card">
+                        <div class="stat-icon">👥</div>
+                        <div class="stat-content">
+                            <h3>${result.totalGroups}</h3>
+                            <p>Total Groups</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">✅</div>
+                        <div class="stat-content">
+                            <h3>${result.successfulAllocations}</h3>
+                            <p>Successfully Allocated</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-content">
+                            <h3>${result.totalGroups > 0 ? Math.round(result.successfulAllocations * 100 / result.totalGroups) : 0}%</h3>
+                            <p>Success Rate</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">⚔️</div>
+                        <div class="stat-content">
+                            <h3>${Object.keys(result.conflicts || {}).length}</h3>
+                            <p>Conflicts Resolved</p>
+                        </div>
+                    </div>
+                </div>
+                
+                ${result.allocationLog && result.allocationLog.length > 0 ? `
+                <div class="card">
+                    <div class="card-header">
+                        <h4>📝 Allocation Log</h4>
+                    </div>
+                    <div class="card-body">
+                        <div style="max-height: 400px; overflow-y: auto; background: var(--surface-color); padding: 1rem; border-radius: 0.5rem; font-family: monospace; font-size: 0.875rem;">
+                            ${result.allocationLog.map(log => `<div style="margin: 0.25rem 0;">${log}</div>`).join('')}
+                        </div>
+                    </div>
+                </div>
+                ` : ''}
+            `;
+            
+            document.getElementById('allocationResults').innerHTML = resultsHtml;
+            document.getElementById('resultsCard').style.display = 'block';
+            document.getElementById('resultsCard').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Hide results
+        function hideResults() {
+            document.getElementById('resultsCard').style.display = 'none';
+        }
+        
+        // Debug allocation status
+        async function debugAllocation() {
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/room-allocation/debug', {
+                    headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+                });
+                
+                const result = await response.json();
+                console.log('🔍 Debug result:', result);
+                
+                if (response.ok) {
+                    showNotification('Debug data logged to console (F12)', 'success');
+                    // Also display in a modal or alert
+                    alert('Debug Info:\n' + JSON.stringify(result, null, 2));
+                } else {
+                    showNotification('Debug failed: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showNotification('Debug network error: ' + error.message, 'error');
+            }
+        }
+        
+        // Logout function
+        function logout() {
+            const theme = localStorage.getItem('theme');
+            localStorage.clear();
+            if (theme) localStorage.setItem('theme', theme);
+            showNotification('Successfully logged out', 'success');
+            setTimeout(() => window.location.href = 'login.html', 1500);
+        }
+        
+        async function testConnection() {
+            try {
+                showNotification('Testing connection...', 'info');
+                
+                const response = await fetch('http://localhost:8080/api/admin/room-allocation/test', {
+                    headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+                });
+                
+                const data = await response.json();
+                console.log('Test result:', data);
+                
+                if (response.ok && data.success) {
+                    showNotification(`✅ Connection successful! Found ${data.totalGroups} groups and ${data.totalStudents} students`, 'success');
+                } else {
+                    showNotification(`❌ Test failed: ${data.error || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                console.error('Test connection error:', error);
+                showNotification('❌ Network error during test', 'error');
+            }
+        }
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', initializePage);
+    </script>
+</body>
+</html>

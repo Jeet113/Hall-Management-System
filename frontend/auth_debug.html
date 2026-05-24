@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authentication Debug - Hall Management</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>🔧 Authentication Debug Tool</h2>
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-secondary" onclick="toggleTheme()">🌙</button>
+            <a href="index.html" class="btn btn-outline">🏠 Home</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="page-header">
+            <h1>🔍 Authentication Debug & Test</h1>
+            <p>Test student registration and login functionality</p>
+        </div>
+        
+        <!-- Current Status -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3>🔐 Current Authentication Status</h3>
+            </div>
+            <div class="card-body">
+                <div id="currentStatus" class="profile-info">
+                    <div class="info-item">
+                        <label>Loading status...</label>
+                        <span></span>
+                    </div>
+                </div>
+                <div class="action-buttons mt-3">
+                    <button class="btn btn-secondary" onclick="refreshStatus()">🔄 Refresh Status</button>
+                    <button class="btn btn-warning" onclick="clearStorage()">🗑️ Clear All Data</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="dashboard-grid">
+            <!-- Quick Student Registration -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>👨‍🎓 Quick Student Registration</h3>
+                </div>
+                <div class="card-body">
+                    <form id="quickSignupForm">
+                        <div class="form-group">
+                            <label for="testStudentId">Student ID</label>
+                            <input type="text" id="testStudentId" value="2023001" pattern="[0-9]{7}" maxlength="7" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="testName">Name</label>
+                            <input type="text" id="testName" value="Test Student" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="testEmail">Email</label>
+                            <input type="email" id="testEmail" value="test@student.edu" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="testPhone">Phone</label>
+                            <input type="text" id="testPhone" value="12345678901" pattern="[0-9]{11}" maxlength="11" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="testPassword">Password</label>
+                            <input type="password" id="testPassword" value="Test@123" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="testAddress">Address</label>
+                            <textarea id="testAddress" rows="2" required>123 Test Street, Test City</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-full">🚀 Register Test Student</button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Quick Login Test -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>🔑 Quick Login Test</h3>
+                </div>
+                <div class="card-body">
+                    <form id="quickLoginForm">
+                        <div class="form-group">
+                            <label for="loginEmail">Email</label>
+                            <input type="email" id="loginEmail" value="test@student.edu" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="loginPassword">Password</label>
+                            <input type="password" id="loginPassword" value="Test@123" required>
+                        </div>
+                        <button type="submit" class="btn btn-success btn-full">🔓 Test Login</button>
+                    </form>
+                    
+                    <div class="mt-3">
+                        <h4>📋 Pre-configured Test Accounts:</h4>
+                        <div class="action-buttons">
+                            <button class="btn btn-sm btn-outline" onclick="fillAdminLogin()">👨‍💼 Admin Login</button>
+                            <button class="btn btn-sm btn-outline" onclick="fillStudentLogin()">👨‍🎓 Student Login</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- API Response Log -->
+        <div class="card">
+            <div class="card-header">
+                <h3>📝 API Response Log</h3>
+                <button class="btn btn-sm btn-secondary" onclick="clearLog()">🗑️ Clear Log</button>
+            </div>
+            <div class="card-body">
+                <div id="apiLog" style="background: var(--surface-color); padding: 1rem; border-radius: 0.5rem; font-family: monospace; max-height: 300px; overflow-y: auto;">
+                    <p>🚀 API calls will be logged here...</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Database Check -->
+        <div class="card">
+            <div class="card-header">
+                <h3>🗄️ Database Quick Check</h3>
+            </div>
+            <div class="card-body">
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="checkAdmins()">👨‍💼 Check Admins</button>
+                    <button class="btn btn-primary" onclick="testConnection()">🌐 Test Connection</button>
+                </div>
+                <div id="dbCheck" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/app.js"></script>
+    <script>
+        let logCount = 0;
+        
+        // Utility functions
+        function logApiCall(method, url, data, response, success) {
+            logCount++;
+            const timestamp = new Date().toLocaleTimeString();
+            const statusColor = success ? 'var(--success-color)' : 'var(--error-color)';
+            const statusIcon = success ? '✅' : '❌';
+            
+            const logEntry = `
+                <div style="border-left: 3px solid ${statusColor}; padding: 0.5rem; margin: 0.5rem 0; background: var(--card-background);">
+                    <strong>${statusIcon} [${logCount}] ${timestamp} - ${method} ${url}</strong><br>
+                    ${data ? `📤 Request: <code>${JSON.stringify(data, null, 2)}</code><br>` : ''}
+                    📥 Response: <code>${JSON.stringify(response, null, 2)}</code>
+                </div>
+            `;
+            
+            document.getElementById('apiLog').innerHTML += logEntry;
+            document.getElementById('apiLog').scrollTop = document.getElementById('apiLog').scrollHeight;
+        }
+        
+        function clearLog() {
+            document.getElementById('apiLog').innerHTML = '<p>🚀 API calls will be logged here...</p>';
+            logCount = 0;
+        }
+        
+        function clearStorage() {
+            localStorage.clear();
+            showNotification('All local storage cleared', 'success');
+            refreshStatus();
+        }
+        
+        function refreshStatus() {
+            const token = localStorage.getItem('token');
+            const role = localStorage.getItem('role');
+            const email = localStorage.getItem('userEmail');
+            const name = localStorage.getItem('userName');
+            const studentId = localStorage.getItem('studentId');
+            
+            const statusDiv = document.getElementById('currentStatus');
+            statusDiv.innerHTML = `
+                <div class="info-item">
+                    <label>🔑 Token:</label>
+                    <span class="${token ? 'text-success' : 'text-error'}">${token ? '✅ Present' : '❌ Missing'}</span>
+                </div>
+                <div class="info-item">
+                    <label>👤 Role:</label>
+                    <span>${role || 'None'}</span>
+                </div>
+                <div class="info-item">
+                    <label>📧 Email:</label>
+                    <span>${email || 'None'}</span>
+                </div>
+                <div class="info-item">
+                    <label>👨‍🎓 Name:</label>
+                    <span>${name || 'None'}</span>
+                </div>
+                ${studentId ? `
+                <div class="info-item">
+                    <label>🆔 Student ID:</label>
+                    <span>${studentId}</span>
+                </div>
+                ` : ''}
+            `;
+        }
+        
+        function fillAdminLogin() {
+            document.getElementById('loginEmail').value = 'admin1@hall.edu';
+            document.getElementById('loginPassword').value = 'Admin@123';
+        }
+        
+        function fillStudentLogin() {
+            document.getElementById('loginEmail').value = 'test@student.edu';
+            document.getElementById('loginPassword').value = 'Test@123';
+        }
+        
+        // Quick signup
+        document.getElementById('quickSignupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const signupData = {
+                studentId: document.getElementById('testStudentId').value,
+                name: document.getElementById('testName').value,
+                universityEmail: document.getElementById('testEmail').value,
+                phone: document.getElementById('testPhone').value,
+                password: document.getElementById('testPassword').value,
+                address: document.getElementById('testAddress').value,
+                roomNumber: null
+            };
+            
+            try {
+                const response = await fetch('http://localhost:8080/api/auth/signup/student', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(signupData)
+                });
+                
+                const result = await response.json();
+                logApiCall('POST', '/api/auth/signup/student', signupData, result, response.ok);
+                
+                if (response.ok) {
+                    showNotification('✅ Student registered successfully!', 'success');
+                    // Auto-fill login form
+                    document.getElementById('loginEmail').value = signupData.universityEmail;
+                    document.getElementById('loginPassword').value = signupData.password;
+                } else {
+                    showNotification(`❌ Registration failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                logApiCall('POST', '/api/auth/signup/student', signupData, error.message, false);
+                showNotification(`🌐 Network error: ${error.message}`, 'error');
+            }
+        });
+        
+        // Quick login
+        document.getElementById('quickLoginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const loginData = {
+                email: document.getElementById('loginEmail').value,
+                password: document.getElementById('loginPassword').value
+            };
+            
+            try {
+                const response = await fetch('http://localhost:8080/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(loginData)
+                });
+                
+                const result = await response.json();
+                logApiCall('POST', '/api/auth/login', loginData, result, response.ok);
+                
+                if (response.ok) {
+                    localStorage.setItem('token', result.token);
+                    localStorage.setItem('role', result.role);
+                    localStorage.setItem('userEmail', result.email);
+                    localStorage.setItem('userName', result.name);
+                    if (result.studentId) {
+                        localStorage.setItem('studentId', result.studentId);
+                    }
+                    
+                    showNotification('✅ Login successful!', 'success');
+                    refreshStatus();
+                } else {
+                    showNotification(`❌ Login failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                logApiCall('POST', '/api/auth/login', loginData, error.message, false);
+                showNotification(`🌐 Network error: ${error.message}`, 'error');
+            }
+        });
+        
+        // Database checks
+        async function checkAdmins() {
+            try {
+                const response = await fetch('http://localhost:8080/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: 'admin1@hall.edu', password: 'Admin@123' })
+                });
+                
+                const result = await response.json();
+                logApiCall('POST', '/api/auth/login (admin test)', { email: 'admin1@hall.edu', password: 'Admin@123' }, result, response.ok);
+                
+                document.getElementById('dbCheck').innerHTML = `
+                    <div class="${response.ok ? 'text-success' : 'text-error'}">
+                        ${response.ok ? '✅ Admin account working' : '❌ Admin account issue'}<br>
+                        Response: <code>${JSON.stringify(result, null, 2)}</code>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('dbCheck').innerHTML = `<div class="text-error">❌ Connection error: ${error.message}</div>`;
+            }
+        }
+        
+        async function testConnection() {
+            try {
+                const response = await fetch('http://localhost:8080/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: 'nonexistent@test.com', password: 'test' })
+                });
+                
+                const result = await response.json();
+                document.getElementById('dbCheck').innerHTML = `
+                    <div class="text-success">
+                        ✅ Server is responding<br>
+                        Status: ${response.status}<br>
+                        Response: <code>${JSON.stringify(result, null, 2)}</code>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('dbCheck').innerHTML = `<div class="text-error">❌ Server connection failed: ${error.message}</div>`;
+            }
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set theme
+            if (!localStorage.getItem('theme')) {
+                localStorage.setItem('theme', 'dark');
+            }
+            refreshStatus();
+        });
+    </script>
+</body>
+</html>

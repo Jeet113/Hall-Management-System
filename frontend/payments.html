@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payments - Hall Management System</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>Hall Management</h2>
+        </div>
+        <div class="nav-menu" id="navMenu">
+            <!-- Navigation will be populated dynamically based on role -->
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-secondary" onclick="toggleTheme()">🌙</button>
+            <button class="btn btn-outline" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Modern Page Header -->
+        <div class="page-header-modern">
+            <div class="page-title">
+                <div class="title-icon">💳</div>
+                <div class="title-content">
+                    <h1>Payment Center</h1>
+                    <p>Manage dining and hall fees with ease</p>
+                </div>
+            </div>
+            <div class="page-actions">
+                <button class="btn btn-outline" onclick="window.print()">
+                    📄 Export History
+                </button>
+            </div>
+        </div>
+
+        <!-- Payment Statistics Overview -->
+        <div class="payment-stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon total">💰</div>
+                <div class="stat-info">
+                    <h3 id="totalPayments">-</h3>
+                    <p>Total Payments</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon verified">✅</div>
+                <div class="stat-info">
+                    <h3 id="verifiedPayments">-</h3>
+                    <p>Verified</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon pending">⏳</div>
+                <div class="stat-info">
+                    <h3 id="pendingPayments">-</h3>
+                    <p>Pending</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon amount">💵</div>
+                <div class="stat-info">
+                    <h3 id="totalAmount">-</h3>
+                    <p>Total Amount</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Points Information -->
+        <div class="points-overview">
+            <div class="points-header">
+                <h3>📊 Your Points Status</h3>
+                <div class="total-points-display">
+                    <span class="points-label">Total Points:</span>
+                    <span class="points-value" id="totalPoints">-</span>
+                </div>
+            </div>
+            <div class="points-breakdown">
+                <div class="point-item">
+                    <div class="point-icon">🎓</div>
+                    <div class="point-details">
+                        <span class="point-name">Base Points (Batch)</span>
+                        <span class="point-value" id="basePoints">-</span>
+                    </div>
+                </div>
+                <div class="point-item">
+                    <div class="point-icon">🍽️</div>
+                    <div class="point-details">
+                        <span class="point-name">Dining Fee Points</span>
+                        <span class="point-value" id="diningFeePoints">-</span>
+                    </div>
+                </div>
+            </div>
+            <div class="points-info">
+                <small>💡 Dining Fee Points: Based on last 3 verified DINING payments (3=3pts, 2=2pts, 1=1pt, 0=0pts)</small>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="payments-main-grid">
+            <!-- Create Payment Section -->
+            <div class="payment-form-section">
+                <div class="section-header">
+                    <h3>💳 Create New Payment</h3>
+                    <p>Submit payment information for verification</p>
+                </div>
+                <form id="paymentForm" class="modern-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="paymentType">
+                                <span class="label-icon">🏷️</span>
+                                Payment Type
+                            </label>
+                            <select id="paymentType" name="type" required>
+                                <option value="">Choose payment type...</option>
+                                <option value="DINING">🍽️ Dining Fee (Monthly)</option>
+                                <option value="HALL">🏠 Hall Fee (6-month intervals)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="amount">
+                                <span class="label-icon">💰</span>
+                                Amount
+                            </label>
+                            <div class="input-with-prefix">
+                                <span class="input-prefix">$</span>
+                                <input type="number" id="amount" name="amount" step="0.01" min="0" 
+                                       placeholder="0.00" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="monthOrInterval">
+                            <span class="label-icon">📅</span>
+                            Month/Interval
+                        </label>
+                        <input type="text" id="monthOrInterval" name="monthOrInterval" 
+                               placeholder="e.g., Aug, Sep, Jan-Jun" required>
+                        <div class="form-help">
+                            <small>Use month name (e.g., Aug) for dining fee or interval (e.g., Jan-Jun) for hall fee</small>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-modern">
+                        <span class="btn-icon">➕</span>
+                        Create Payment
+                        <div class="btn-loading">
+                            <div class="loading-spinner"></div>
+                        </div>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Payment History Section -->
+            <div class="payment-history-section">
+                <div class="section-header">
+                    <h3>📋 Payment History</h3>
+                    <p>Track all your payment submissions</p>
+                </div>
+                <div class="payment-list" id="paymentHistory">
+                    <div class="loading-state">
+                        <div class="loading-spinner"></div>
+                        <p>Loading payments...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Check authentication
+        if (!localStorage.getItem('token')) {
+            window.location.href = 'login.html';
+        }
+
+        // Setup navigation based on role
+        function setupNavigation() {
+            const role = localStorage.getItem('role');
+            const navMenu = document.getElementById('navMenu');
+            
+            if (role === 'ROLE_ADMIN') {
+                navMenu.innerHTML = `
+                    <a href="dashboard_admin.html" class="nav-link">Dashboard</a>
+                    <a href="admin_payments.html" class="nav-link active">Payments</a>
+                    <a href="notices.html" class="nav-link">Notices</a>
+                    <a href="complaints.html" class="nav-link">Complaints</a>
+                `;
+            } else {
+                navMenu.innerHTML = `
+                    <a href="dashboard_student.html" class="nav-link">Dashboard</a>
+                    <a href="room_selection.html" class="nav-link">Room Selection</a>
+                    <a href="payments.html" class="nav-link active">Payments</a>
+                    <a href="notices.html" class="nav-link">Notices</a>
+                    <a href="complaints.html" class="nav-link">Complaints</a>
+                `;
+            }
+        }
+
+        // Load page data
+        document.addEventListener('DOMContentLoaded', function() {
+            setupNavigation();
+            
+            // For students only, load payment data
+            if (localStorage.getItem('role') !== 'ROLE_ADMIN') {
+                loadPaymentHistory();
+                loadStudentProfile();
+            } else {
+                // Redirect admin to their payment interface
+                window.location.href = 'admin_payments.html';
+            }
+        });
+
+        document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const btnText = submitBtn.querySelector('span:not(.btn-loading)');
+            const btnLoading = submitBtn.querySelector('.btn-loading');
+            
+            // Show loading state
+            submitBtn.disabled = true;
+            btnText.style.opacity = '0';
+            btnLoading.style.display = 'flex';
+            
+            const paymentData = {
+                type: document.getElementById('paymentType').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                monthOrInterval: document.getElementById('monthOrInterval').value
+            };
+
+            try {
+                const response = await fetch('http://localhost:8080/api/student/payments', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify(paymentData)
+                });
+
+                if (response.ok) {
+                    showNotification('Payment created successfully! Awaiting admin verification.', 'success');
+                    e.target.reset();
+                    loadPaymentHistory();
+                    loadStudentProfile(); // Refresh dining fee points
+                } else {
+                    const result = await response.json();
+                    showNotification(result.error || 'Failed to create payment', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error. Please try again.', 'error');
+            } finally {
+                // Hide loading state
+                submitBtn.disabled = false;
+                btnText.style.opacity = '1';
+                btnLoading.style.display = 'none';
+            }
+        });
+
+        async function loadPaymentHistory() {
+            try {
+                const response = await fetch('http://localhost:8080/api/student/payments', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const payments = await response.json();
+                    
+                    const paymentsHtml = payments.map(payment => `
+                        <div class="payment-card">
+                            <div class="payment-card-header">
+                                <div class="payment-type-info">
+                                    <div class="payment-type-icon">
+                                        ${payment.type === 'DINING' ? '🍽️' : '🏠'}
+                                    </div>
+                                    <div class="payment-type-details">
+                                        <h4>${payment.type} Payment</h4>
+                                        <span class="payment-period">${payment.monthOrInterval}</span>
+                                    </div>
+                                </div>
+                                <div class="status-badge ${payment.verified ? 'verified' : 'pending'}">
+                                    <span class="status-icon">${payment.verified ? '✅' : '⏳'}</span>
+                                    ${payment.verified ? 'Verified' : 'Pending'}
+                                </div>
+                            </div>
+                            <div class="payment-card-body">
+                                <div class="payment-amount">
+                                    <span class="amount-label">Amount</span>
+                                    <span class="amount-value">$${parseFloat(payment.amount).toFixed(2)}</span>
+                                </div>
+                                <div class="payment-date">
+                                    <span class="date-icon">📅</span>
+                                    ${new Date(payment.paymentDate).toLocaleDateString()}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    document.getElementById('paymentHistory').innerHTML = paymentsHtml || `
+                        <div class="empty-state">
+                            <div class="empty-icon">💳</div>
+                            <h3>No Payments Yet</h3>
+                            <p>Your payment history will appear here once you make your first payment submission.</p>
+                        </div>
+                    `;
+                    
+                    // Calculate statistics
+                    const totalPayments = payments.length;
+                    const verifiedPayments = payments.filter(p => p.verified).length;
+                    const pendingPayments = totalPayments - verifiedPayments;
+                    const totalAmount = payments.reduce((sum, p) => sum + parseFloat(p.amount), 0);
+                    
+                    document.getElementById('totalPayments').textContent = totalPayments;
+                    document.getElementById('verifiedPayments').textContent = verifiedPayments;
+                    document.getElementById('pendingPayments').textContent = pendingPayments;
+                    document.getElementById('totalAmount').textContent = `$${totalAmount.toFixed(2)}`;
+                }
+            } catch (error) {
+                document.getElementById('paymentHistory').innerHTML = '<p>Error loading payments</p>';
+            }
+        }
+
+        async function loadStudentProfile() {
+            try {
+                const response = await fetch('http://localhost:8080/api/student/profile', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const profile = await response.json();
+                    console.log('Student Profile:', profile); // Debug log
+                    document.getElementById('basePoints').textContent = profile.pointsBase || 0;
+                    document.getElementById('diningFeePoints').textContent = profile.diningFeePoints || 0;
+                    document.getElementById('totalPoints').textContent = profile.totalPoints || 0;
+                } else {
+                    console.error('Failed to load profile:', response.status);
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+                document.getElementById('basePoints').textContent = '0';
+                document.getElementById('diningFeePoints').textContent = '0';
+                document.getElementById('totalPoints').textContent = '0';
+            }
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

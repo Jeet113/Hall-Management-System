@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Students - Hall Management System</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>Hall Management</h2>
+        </div>
+        <div class="nav-menu">
+            <a href="dashboard_admin.html" class="nav-link">Dashboard</a>
+            <a href="admin_students.html" class="nav-link active">Students</a>
+            <a href="admin_payments.html" class="nav-link">Payments</a>
+            <a href="admin_notices.html" class="nav-link">Notices</a>
+            <a href="admin_complaints.html" class="nav-link">Complaints</a>
+            <a href="admin_room_allocation.html" class="nav-link">Room Allocation</a>
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-secondary" onclick="toggleTheme()">🌙</button>
+            <button class="btn btn-outline" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Student Management</h1>
+            <p>Manage all registered students</p>
+        </div>
+
+        <div class="students-grid">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Search Students</h3>
+                </div>
+                <div class="card-body">
+                    <div class="search-container">
+                        <input type="text" id="searchInput" placeholder="Search by name or student ID..." onkeyup="searchStudents()">
+                        <button class="btn btn-primary" onclick="searchStudents()">Search</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>All Students</h3>
+                    <span id="studentsCount" class="badge">0</span>
+                </div>
+                <div class="card-body">
+                    <div id="studentsList">
+                        <div class="loading">Loading students...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Check authentication
+        if (!localStorage.getItem('token') || localStorage.getItem('role') !== 'ROLE_ADMIN') {
+            window.location.href = 'login.html';
+        }
+
+        // Load page data
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStudents();
+        });
+
+        async function loadStudents(searchTerm = '') {
+            console.log('Loading students with search term:', searchTerm);
+            try {
+                const url = searchTerm ? 
+                    `http://localhost:8080/api/admin/students?search=${encodeURIComponent(searchTerm)}` :
+                    'http://localhost:8080/api/admin/students';
+                    
+                console.log('Fetching URL:', url);
+                console.log('Token:', localStorage.getItem('token'));
+                    
+                const response = await fetch(url, {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                console.log('Response status:', response.status);
+
+                if (response.ok) {
+                    const students = await response.json();
+                    console.log('Received students:', students);
+                    
+                    const studentsHtml = students.map(student => `
+                        <div class="student-item">
+                            <div class="student-header">
+                                <h4>${student.name}</h4>
+                                <span class="student-id">${student.studentId}</span>
+                            </div>
+                            <div class="student-details">
+                                <div class="detail-row">
+                                    <strong>Email:</strong> ${student.universityEmail}
+                                </div>
+                                <div class="detail-row">
+                                    <strong>Phone:</strong> ${student.phone || 'Not provided'}
+                                </div>
+                                <div class="detail-row">
+                                    <strong>Address:</strong> ${student.address || 'Not provided'}
+                                </div>
+                                <div class="detail-row">
+                                    <strong>Room:</strong> ${student.roomNumber || 'Not assigned'}
+                                </div>
+                                <div class="detail-row">
+                                    <strong>Points:</strong> 
+                                    <span class="points-badge">
+                                        Base: ${student.pointsBase || 0} | 
+                                        Dining: ${student.diningFeePoints || 0} | 
+                                        Total: ${student.totalPoints || 0}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    document.getElementById('studentsList').innerHTML = studentsHtml || '<p>No students found</p>';
+                    document.getElementById('studentsCount').textContent = students.length;
+                } else {
+                    const errorText = await response.text();
+                    console.error('Error response:', response.status, errorText);
+                    document.getElementById('studentsList').innerHTML = `<p>Error loading students: ${response.status}</p>`;
+                    document.getElementById('studentsCount').textContent = '0';
+                }
+            } catch (error) {
+                console.error('Network error:', error);
+                document.getElementById('studentsList').innerHTML = '<p>Error loading students: Network error</p>';
+                document.getElementById('studentsCount').textContent = '0';
+            }
+        }
+
+        function searchStudents() {
+            const searchTerm = document.getElementById('searchInput').value;
+            loadStudents(searchTerm);
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

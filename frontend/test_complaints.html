@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Complaints API</title>
+</head>
+<body>
+    <h1>Test Complaints API</h1>
+    <button onclick="testAuth()">Test Authentication</button>
+    <button onclick="testComplaints()">Test Complaints</button>
+    <pre id="output"></pre>
+
+    <script>
+        async function testAuth() {
+            const token = localStorage.getItem('token');
+            const role = localStorage.getItem('role');
+            
+            document.getElementById('output').textContent = 
+                `Token: ${token ? token.substring(0, 50) + '...' : 'null'}\nRole: ${role}\n\n`;
+            
+            if (!token) {
+                document.getElementById('output').textContent += 'No token found! Please login first.';
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/test-auth', {
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                document.getElementById('output').textContent += 
+                    `Test Auth Response Status: ${response.status}\n`;
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    document.getElementById('output').textContent += 
+                        `Response Body:\n` + JSON.stringify(result, null, 2);
+                } else {
+                    const errorText = await response.text();
+                    document.getElementById('output').textContent += 
+                        `Error Response:\n${errorText}`;
+                }
+            } catch (error) {
+                document.getElementById('output').textContent += 'Network Error: ' + error.message;
+            }
+        }
+        
+        async function testComplaints() {
+            const token = localStorage.getItem('token');
+            
+            if (!token) {
+                document.getElementById('output').textContent = 'No token found! Please login first.';
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/complaints', {
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                    }
+                });
+                
+                document.getElementById('output').textContent = 
+                    `Complaints Response (${response.status}):\n`;
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    document.getElementById('output').textContent += JSON.stringify(result, null, 2);
+                } else {
+                    const errorText = await response.text();
+                    document.getElementById('output').textContent += 'Error: ' + errorText;
+                }
+            } catch (error) {
+                document.getElementById('output').textContent += 'Network Error: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>

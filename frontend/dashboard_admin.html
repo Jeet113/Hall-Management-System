@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Hall Management System</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>Hall Management</h2>
+        </div>
+        <div class="nav-menu">
+            <a href="dashboard_admin.html" class="nav-link active">Dashboard</a>
+            <a href="admin_students.html" class="nav-link">Students</a>
+            <a href="admin_payments.html" class="nav-link">Payments</a>
+            <a href="admin_notices.html" class="nav-link">Notices</a>
+            <a href="admin_complaints.html" class="nav-link">Complaints</a>
+            <a href="admin_room_allocation.html" class="nav-link">Room Allocation</a>
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-secondary" onclick="toggleTheme()">🌙</button>
+            <button class="btn btn-outline" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="dashboard-header">
+            <h1>Admin Dashboard</h1>
+            <p>Welcome, <span id="userName"></span></p>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-content">
+                        <h3 id="totalStudents">-</h3>
+                        <p>Total Students</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🏠</div>
+                    <div class="stat-content">
+                        <h3 id="totalGroups">-</h3>
+                        <p>Total Groups</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📝</div>
+                    <div class="stat-content">
+                        <h3 id="pendingComplaints">-</h3>
+                        <p>Pending Complaints</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">💳</div>
+                    <div class="stat-content">
+                        <h3 id="unverifiedPayments">-</h3>
+                        <p>Unverified Payments</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Room Allocation</h3>
+                </div>
+                <div class="card-body">
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="window.location.href='admin_room_allocation.html'">Manage Room Allocation</button>
+                        <button class="btn btn-outline" onclick="allocateRooms()">Quick Allocate</button>
+                        <button class="btn btn-warning" onclick="clearRoomAssignments()">Clear All Assignments</button>
+                    </div>
+                    <div id="roomAllocationStatus"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Recent Complaints</h3>
+                </div>
+                <div class="card-body">
+                    <div id="recentComplaints">
+                        <div class="loading">Loading complaints...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Unverified Payments</h3>
+                </div>
+                <div class="card-body">
+                    <div id="unverifiedPaymentsList">
+                        <div class="loading">Loading payments...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Quick Actions</h3>
+                </div>
+                <div class="card-body">
+                    <div class="action-grid">
+                        <button class="action-card" onclick="window.location.href='admin_payments.html'">
+                            <div class="action-icon">💳</div>
+                            <div class="action-title">Manage Payments</div>
+                        </button>
+                        <button class="action-card" onclick="window.location.href='admin_notices.html'">
+                            <div class="action-icon">📢</div>
+                            <div class="action-title">Manage Notices</div>
+                        </button>
+                        <button class="action-card" onclick="window.location.href='admin_complaints.html'">
+                            <div class="action-icon">📝</div>
+                            <div class="action-title">Manage Complaints</div>
+                        </button>
+                        <button class="action-card" onclick="window.location.href='admin_students.html'">
+                            <div class="action-icon">👥</div>
+                            <div class="action-title">Manage Students</div>
+                        </button>
+                        <button class="action-card" onclick="window.location.href='admin_room_allocation.html'">
+                            <div class="action-icon">🏠</div>
+                            <div class="action-title">Room Allocation</div>
+                        </button>
+                        <button class="action-card" onclick="loadGroups()">
+                            <div class="action-icon">👨‍👩‍👧‍👦</div>
+                            <div class="action-title">View Groups</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Notice Modal -->
+    <div id="noticeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Create Notice</h3>
+                <span class="close" onclick="closeNoticeModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="noticeForm">
+                    <div class="form-group">
+                        <label for="noticeTitle">Title</label>
+                        <input type="text" id="noticeTitle" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="noticeDescription">Description</label>
+                        <textarea id="noticeDescription" rows="4" required></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeNoticeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="createNotice()">Create Notice</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Students Modal -->
+    <div id="studentsModal" class="modal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3>All Students</h3>
+                <span class="close" onclick="closeStudentsModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="studentsList">
+                    <div class="loading">Loading students...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Groups Modal -->
+    <div id="groupsModal" class="modal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3>All Groups</h3>
+                <span class="close" onclick="closeGroupsModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="groupsList">
+                    <div class="loading">Loading groups...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Check authentication
+        if (!localStorage.getItem('token') || localStorage.getItem('role') !== 'ROLE_ADMIN') {
+            window.location.href = 'login.html';
+        }
+
+        // Load dashboard data
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('userName').textContent = localStorage.getItem('userName');
+            loadDashboardStats();
+            loadRecentComplaints();
+            loadUnverifiedPayments();
+        });
+
+        async function loadDashboardStats() {
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/dashboard/stats', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const stats = await response.json();
+                    document.getElementById('totalStudents').textContent = stats.totalStudents;
+                    document.getElementById('totalGroups').textContent = stats.totalGroups;
+                    document.getElementById('pendingComplaints').textContent = stats.pendingComplaints;
+                    document.getElementById('unverifiedPayments').textContent = stats.unverifiedPayments;
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        async function loadRecentComplaints() {
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/complaints', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    const complaints = result.success ? result.complaints || [] : [];
+                    const complaintsHtml = complaints.slice(0, 3).map(complaint => `
+                        <div class="complaint-item">
+                            <h4>${complaint.student?.name || 'Unknown Student'}</h4>
+                            <p>${complaint.description || 'No description'}</p>
+                            <small>Status: ${complaint.status} - ${new Date(complaint.submittedAt).toLocaleDateString()}</small>
+                        </div>
+                    `).join('');
+                    
+                    document.getElementById('recentComplaints').innerHTML = complaintsHtml || '<p>No complaints</p>';
+                }
+            } catch (error) {
+                document.getElementById('recentComplaints').innerHTML = '<p>Error loading complaints</p>';
+            }
+        }
+
+        async function loadUnverifiedPayments() {
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/payments/unverified', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const payments = await response.json();
+                    const paymentsHtml = payments.slice(0, 3).map(payment => `
+                        <div class="payment-item">
+                            <h4>${payment.studentName} (${payment.studentId})</h4>
+                            <p>${payment.paymentType} - $${payment.amount}</p>
+                            <p>${payment.monthOrInterval}</p>
+                            <button class="btn btn-sm btn-primary" onclick="verifyPayment(${payment.paymentId})">Verify</button>
+                        </div>
+                    `).join('');
+                    
+                    document.getElementById('unverifiedPaymentsList').innerHTML = paymentsHtml || '<p>No unverified payments</p>';
+                    
+                    // Add "View All" link if there are more payments
+                    if (payments.length > 3) {
+                        document.getElementById('unverifiedPaymentsList').innerHTML += 
+                            `<div style="text-align: center; margin-top: 10px;">
+                                <a href="admin_payments.html" class="btn btn-outline">View All ${payments.length} Payments</a>
+                            </div>`;
+                    }
+                }
+            } catch (error) {
+                document.getElementById('unverifiedPaymentsList').innerHTML = '<p>Error loading payments</p>';
+            }
+        }
+
+        async function allocateRooms() {
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/room-allocation/allocate', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    showNotification('Room allocation completed successfully', 'success');
+                    loadDashboardStats();
+                } else {
+                    showNotification('Failed to allocate rooms', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error', 'error');
+            }
+        }
+
+        async function clearRoomAssignments() {
+            if (confirm('Are you sure you want to clear all room assignments?')) {
+                try {
+                    const response = await fetch('http://localhost:8080/api/admin/room-allocation/clear', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': 'Bearer ' + localStorage.getItem('token')
+                        }
+                    });
+
+                    if (response.ok) {
+                        showNotification('All room assignments cleared', 'success');
+                        loadDashboardStats();
+                    } else {
+                        showNotification('Failed to clear assignments', 'error');
+                    }
+                } catch (error) {
+                    showNotification('Network error', 'error');
+                }
+            }
+        }
+
+        async function verifyPayment(paymentId) {
+            try {
+                const response = await fetch(`http://localhost:8080/api/admin/payments/verify/${paymentId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    showNotification('Payment verified successfully', 'success');
+                    loadUnverifiedPayments();
+                    loadDashboardStats();
+                } else {
+                    showNotification('Failed to verify payment', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error', 'error');
+            }
+        }
+
+        function showCreateNoticeModal() {
+            document.getElementById('noticeModal').style.display = 'block';
+        }
+
+        function closeNoticeModal() {
+            document.getElementById('noticeModal').style.display = 'none';
+            document.getElementById('noticeForm').reset();
+        }
+
+        async function createNotice() {
+            const title = document.getElementById('noticeTitle').value;
+            const description = document.getElementById('noticeDescription').value;
+
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/notices', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify({ title, description })
+                });
+
+                if (response.ok) {
+                    showNotification('Notice created successfully', 'success');
+                    closeNoticeModal();
+                } else {
+                    showNotification('Failed to create notice', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error', 'error');
+            }
+        }
+
+        async function loadStudents() {
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/students', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const students = await response.json();
+                    const studentsHtml = students.map(student => `
+                        <div class="student-item">
+                            <h4>${student.name} (${student.studentId})</h4>
+                            <p>Email: ${student.universityEmail}</p>
+                            <p>Room: ${student.roomNumber || 'Not assigned'}</p>
+                            <p>Points: ${student.pointsBase}</p>
+                        </div>
+                    `).join('');
+                    
+                    document.getElementById('studentsList').innerHTML = studentsHtml;
+                    document.getElementById('studentsModal').style.display = 'block';
+                }
+            } catch (error) {
+                document.getElementById('studentsList').innerHTML = '<p>Error loading students</p>';
+                document.getElementById('studentsModal').style.display = 'block';
+            }
+        }
+
+        function closeStudentsModal() {
+            document.getElementById('studentsModal').style.display = 'none';
+        }
+
+        async function loadGroups() {
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/groups', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const groups = await response.json();
+                    const groupsHtml = groups.map(group => `
+                        <div class="group-item">
+                            <h4>Group ${group.groupId}</h4>
+                            <p>Creator: ${group.creator.name}</p>
+                            <p>Members: ${group.members.length}/4</p>
+                            <p>Total Points: ${group.totalPoints}</p>
+                            <p>Preferences: ${group.preferences ? group.preferences.join(', ') : 'Not submitted'}</p>
+                        </div>
+                    `).join('');
+                    
+                    document.getElementById('groupsList').innerHTML = groupsHtml;
+                    document.getElementById('groupsModal').style.display = 'block';
+                }
+            } catch (error) {
+                document.getElementById('groupsList').innerHTML = '<p>Error loading groups</p>';
+                document.getElementById('groupsModal').style.display = 'block';
+            }
+        }
+
+        function closeGroupsModal() {
+            document.getElementById('groupsModal').style.display = 'none';
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

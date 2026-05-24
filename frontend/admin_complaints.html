@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Complaints - Hall Management</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>Hall Management</h2>
+        </div>
+        <div class="nav-menu">
+            <a href="dashboard_admin.html" class="nav-link">Dashboard</a>
+            <a href="admin_students.html" class="nav-link">Students</a>
+            <a href="admin_payments.html" class="nav-link">Payments</a>
+            <a href="admin_notices.html" class="nav-link">Notices</a>
+            <a href="admin_complaints.html" class="nav-link active">Complaints</a>
+            <a href="admin_room_allocation.html" class="nav-link">Room Allocation</a>
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-secondary" onclick="toggleTheme()">🌙</button>
+            <button class="btn btn-outline" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="page-header">
+            <h1>📋 Admin Complaints Management</h1>
+            <p>Review and manage student complaints</p>
+        </div>
+        
+        <!-- Status Card -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3>🔐 Authentication Status</h3>
+            </div>
+            <div class="card-body">
+                <div id="status" class="profile-info">
+                    <div class="info-item">
+                        <label>Loading authentication status...</label>
+                        <span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Controls Card -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="loadComplaints()">
+                        🔄 Load Complaints
+                    </button>
+                    <button class="btn btn-secondary" onclick="refreshStatus()">
+                        📊 Refresh Status
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Complaints Display -->
+        <div class="card">
+            <div class="card-header">
+                <h3>📝 Complaints List</h3>
+            </div>
+            <div class="card-body">
+                <div id="complaints" class="complaints-container">
+                    <div class="text-center">
+                        <p class="text-secondary">Click "Load Complaints" to fetch complaint data</p>
+                        <div class="action-card" onclick="loadComplaints()" style="max-width: 300px; margin: 1rem auto; cursor: pointer;">
+                            <div class="action-icon">📋</div>
+                            <div class="action-title">Load Complaints</div>
+                            <div class="action-desc">Click to fetch latest complaints</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Show notification
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Show current authentication status
+        function showStatus() {
+            const token = localStorage.getItem('token');
+            const role = localStorage.getItem('role');
+            const email = localStorage.getItem('userEmail');
+            
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = `
+                <div class="info-item">
+                    <label>🔑 Token Status:</label>
+                    <span class="${token ? 'text-success' : 'text-error'}">${token ? '✅ Present' : '❌ Missing'}</span>
+                </div>
+                <div class="info-item">
+                    <label>👤 Role:</label>
+                    <span>${role || 'None'}</span>
+                </div>
+                <div class="info-item">
+                    <label>📧 Email:</label>
+                    <span>${email || 'None'}</span>
+                </div>
+            `;
+        }
+        
+        function refreshStatus() {
+            showStatus();
+            showNotification('Authentication status refreshed', 'success');
+        }
+        
+        function logout() {
+            // Keep theme preference but clear auth data
+            const theme = localStorage.getItem('theme');
+            localStorage.clear();
+            if (theme) {
+                localStorage.setItem('theme', theme);
+            }
+            showNotification('Successfully logged out', 'success');
+            setTimeout(() => {
+                window.location.href = 'login.html';
+            }, 1500);
+        }
+        
+        // Format status badge
+        function getStatusBadge(status) {
+            const statusClass = status === 'RESOLVED' ? 'resolved' : 'pending';
+            return `<span class="status ${statusClass}">${status || 'Pending'}</span>`;
+        }
+        
+        // Format complaint card
+        function createComplaintCard(complaint) {
+            return `
+                <div class="complaint-item">
+                    <div class="complaint-header">
+                        <h4>📝 Complaint #${complaint.complaintId}</h4>
+                        ${getStatusBadge(complaint.status)}
+                    </div>
+                    <div class="complaint-content">
+                        <div class="info-item">
+                            <label>👨‍🎓 Student:</label>
+                            <span>${complaint.student?.name || 'N/A'}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>📧 Email:</label>
+                            <span>${complaint.student?.universityEmail || 'N/A'}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>📄 Description:</label>
+                            <span>${complaint.description || 'No description provided'}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>📅 Date:</label>
+                            <span>${complaint.submittedAt ? new Date(complaint.submittedAt).toLocaleDateString() : 'N/A'}</span>
+                        </div>
+                        ${complaint.resolvedBy ? `
+                        <div class="info-item">
+                            <label>👨‍💼 Resolved By:</label>
+                            <span>${complaint.resolvedBy.name}</span>
+                        </div>
+                        ` : ''}
+                    </div>
+                    ${complaint.status !== 'RESOLVED' ? `
+                        <div class="action-buttons mt-3">
+                            <button class="btn btn-sm btn-primary" onclick="resolveComplaint(${complaint.complaintId})">
+                                ✅ Mark Resolved
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+        
+        async function loadComplaints() {
+            showStatus();
+            
+            const token = localStorage.getItem('token');
+            if (!token) {
+                document.getElementById('complaints').innerHTML = `
+                    <div class="text-center">
+                        <div class="card" style="max-width: 400px; margin: 0 auto; border-color: var(--error-color);">
+                            <div class="card-body">
+                                <h3 style="color: var(--error-color);">🔒 Authentication Required</h3>
+                                <p>No authentication token found. Please log in to access complaints.</p>
+                                <a href="login.html" class="btn btn-primary">🔑 Go to Login</a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            document.getElementById('complaints').innerHTML = `
+                <div class="text-center loading">
+                    <div class="action-card" style="max-width: 300px; margin: 0 auto;">
+                        <div class="action-icon">⏳</div>
+                        <div class="action-title">Loading Complaints...</div>
+                        <div class="action-desc">Please wait while we fetch the data</div>
+                    </div>
+                </div>
+            `;
+            
+            try {
+                console.log('Making API call to /api/admin/complaints');
+                const response = await fetch('http://localhost:8080/api/admin/complaints', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('Response status:', response.status);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('API Response:', data);
+                    
+                    let html = '';
+                    let complaints = [];
+                    
+                    // Handle different response formats
+                    if (data.success && data.complaints) {
+                        complaints = data.complaints;
+                    } else if (Array.isArray(data)) {
+                        complaints = data;
+                    }
+                    
+                    if (complaints.length === 0) {
+                        html = `
+                            <div class="text-center">
+                                <div class="card" style="max-width: 400px; margin: 0 auto;">
+                                    <div class="card-body">
+                                        <div class="action-icon">📭</div>
+                                        <h3>No Complaints Found</h3>
+                                        <p>There are currently no complaints to display.</p>
+                                        <button class="btn btn-primary" onclick="loadComplaints()">🔄 Refresh</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        html = `
+                            <div class="complaints-grid">
+                                ${complaints.map(complaint => createComplaintCard(complaint)).join('')}
+                            </div>
+                            <div class="text-center mt-4">
+                                <p class="text-secondary">Found ${complaints.length} complaint${complaints.length !== 1 ? 's' : ''}</p>
+                            </div>
+                        `;
+                    }
+                    
+                    document.getElementById('complaints').innerHTML = html;
+                    showNotification(`Loaded ${complaints.length} complaint${complaints.length !== 1 ? 's' : ''}`, 'success');
+                } else {
+                    const errorText = await response.text();
+                    console.error('Error response:', errorText);
+                    document.getElementById('complaints').innerHTML = `
+                        <div class="text-center">
+                            <div class="card" style="max-width: 500px; margin: 0 auto; border-color: var(--error-color);">
+                                <div class="card-body">
+                                    <h3 style="color: var(--error-color);">❌ Error ${response.status}</h3>
+                                    <p>Failed to load complaints:</p>
+                                    <pre style="background: var(--surface-color); padding: 1rem; border-radius: 0.5rem; font-size: 0.875rem;">${errorText}</pre>
+                                    <button class="btn btn-primary" onclick="loadComplaints()">🔄 Try Again</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    showNotification('Failed to load complaints', 'error');
+                }
+            } catch (error) {
+                console.error('Network error:', error);
+                document.getElementById('complaints').innerHTML = `
+                    <div class="text-center">
+                        <div class="card" style="max-width: 500px; margin: 0 auto; border-color: var(--error-color);">
+                            <div class="card-body">
+                                <h3 style="color: var(--error-color);">🌐 Network Error</h3>
+                                <p>Unable to connect to the server:</p>
+                                <pre style="background: var(--surface-color); padding: 1rem; border-radius: 0.5rem; font-size: 0.875rem;">${error.message}</pre>
+                                <div class="action-buttons">
+                                    <button class="btn btn-primary" onclick="loadComplaints()">🔄 Retry</button>
+                                    <a href="dashboard_admin.html" class="btn btn-secondary">🏠 Back to Dashboard</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                showNotification('Network error occurred', 'error');
+            }
+        }
+        
+        // Resolve complaint implementation
+        async function resolveComplaint(complaintId) {
+            try {
+                showNotification(`Resolving complaint #${complaintId}...`, 'warning');
+                
+                const response = await fetch(`http://localhost:8080/api/admin/complaints/${complaintId}/resolve`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token'),
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    showNotification('Complaint resolved successfully!', 'success');
+                    loadComplaints(); // Reload the complaints list
+                } else {
+                    const errorText = await response.text();
+                    showNotification('Failed to resolve complaint: ' + errorText, 'error');
+                }
+            } catch (error) {
+                showNotification('Network error: ' + error.message, 'error');
+            }
+        }
+        
+        // Initialize theme and authentication check
+        function initializePage() {
+            // Set dark theme by default
+            if (!localStorage.getItem('theme')) {
+                localStorage.setItem('theme', 'dark');
+            }
+            const theme = localStorage.getItem('theme');
+            document.documentElement.setAttribute('data-theme', theme);
+            
+            // Check authentication
+            if (!localStorage.getItem('token') || localStorage.getItem('role') !== 'ROLE_ADMIN') {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            showStatus();
+            // Auto-load complaints if user is authenticated
+            const token = localStorage.getItem('token');
+            if (token) {
+                setTimeout(loadComplaints, 500);
+            }
+        }
+        
+        // Show status when page loads
+        document.addEventListener('DOMContentLoaded', initializePage);
+    </script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+</body>
+</html>

@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room Selection - Hall Management System</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>Hall Management</h2>
+        </div>
+        <div class="nav-menu" id="navMenu">
+            <!-- Navigation will be populated dynamically based on role -->
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-secondary" onclick="toggleTheme()">🌙</button>
+            <button class="btn btn-outline" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Modern Page Header -->
+        <div class="page-header-modern">
+            <div class="page-title">
+                <div class="title-icon">🏠</div>
+                <div class="title-content">
+                    <h1>Room Selection Hub</h1>
+                    <p>Form groups and select your preferred accommodation</p>
+                </div>
+            </div>
+            <div class="page-actions">
+                <button class="btn btn-primary" onclick="createGroup()">
+                    <span class="btn-icon">➕</span>
+                    Create New Group
+                </button>
+                <button class="btn btn-outline" onclick="refreshGroups()">
+                    <span class="btn-icon">🔄</span>
+                    Refresh All
+                </button>
+            </div>
+        </div>
+
+        <!-- Process Steps -->
+        <div class="process-steps">
+            <div class="step-item">
+                <div class="step-icon">1️⃣</div>
+                <div class="step-content">
+                    <h4>Create or Join</h4>
+                    <p>Form a group of 4 students</p>
+                </div>
+            </div>
+            <div class="step-separator">→</div>
+            <div class="step-item">
+                <div class="step-icon">2️⃣</div>
+                <div class="step-content">
+                    <h4>Choose Rooms</h4>
+                    <p>Submit 4 room preferences</p>
+                </div>
+            </div>
+            <div class="step-separator">→</div>
+            <div class="step-item">
+                <div class="step-icon">3️⃣</div>
+                <div class="step-content">
+                    <h4>Get Allocated</h4>
+                    <p>Wait for admin allocation</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="room-selection-main-grid">
+            <!-- My Groups Section -->
+            <div class="groups-section">
+                <div class="section-header">
+                    <h3>👥 My Groups</h3>
+                    <p>Groups you've created or joined</p>
+                </div>
+                <div class="groups-container" id="myGroups">
+                    <div class="loading-state">
+                        <div class="loading-spinner"></div>
+                        <p>Loading your groups...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Available Groups Section -->
+            <div class="groups-section">
+                <div class="section-header">
+                    <h3>🔍 Available Groups</h3>
+                    <p>Join existing groups with open slots</p>
+                </div>
+                <div class="groups-container" id="availableGroups">
+                    <div class="loading-state">
+                        <div class="loading-spinner"></div>
+                        <p>Loading available groups...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Complete Groups Section -->
+        <div class="complete-groups-section">
+            <div class="section-header">
+                <h3>✅ Complete Groups (4 Members)</h3>
+                <p>Groups ready for room allocation based on total points</p>
+                <button class="btn btn-outline btn-sm" onclick="loadFullGroups()">
+                    <span class="btn-icon">🔄</span>
+                    Refresh
+                </button>
+            </div>
+            <div class="complete-groups-grid" id="fullGroups">
+                <div class="loading-state">
+                    <div class="loading-spinner"></div>
+                    <p>Loading complete groups...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Join Group Modal -->
+    <div id="joinGroupModal" class="modal">
+        <div class="modal-content modal-modern">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <div class="modal-icon">👥</div>
+                    <h3>Join Group</h3>
+                </div>
+                <button class="modal-close" onclick="closeJoinGroupModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-description">Ready to join this group? You'll become part of their room selection process.</p>
+                <div class="group-info-card" id="groupInfo"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeJoinGroupModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmJoinGroup()">
+                    <span class="btn-icon">✅</span>
+                    Join Group
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Room Preferences Modal -->
+    <div id="preferencesModal" class="modal">
+        <div class="modal-content modal-modern modal-large">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <div class="modal-icon">🏠</div>
+                    <h3>Submit Room Preferences</h3>
+                </div>
+                <button class="modal-close" onclick="closePreferencesModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="preferences-info">
+                    <p class="modal-description">Select 4 room preferences in order of priority. Higher priority rooms will be considered first during allocation.</p>
+                    <div class="room-info">
+                        <div class="info-item">
+                            <span class="info-icon">🏢</span>
+                            <span>Floor 1: Rooms 101-127</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-icon">🏢</span>
+                            <span>Floor 2: Rooms 201-227</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-icon">🏢</span>
+                            <span>Floor 3: Rooms 301-327</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-icon">🏢</span>
+                            <span>Floor 4: Rooms 401-427</span>
+                        </div>
+                    </div>
+                </div>
+                <form id="preferencesForm" class="preferences-form">
+                    <div class="preferences-grid">
+                        <div class="preference-item">
+                            <label for="pref1">
+                                <span class="priority-badge">1st</span>
+                                First Choice
+                            </label>
+                            <select id="pref1" class="room-select">
+                                <option value="">Select your top choice</option>
+                            </select>
+                        </div>
+                        <div class="preference-item">
+                            <label for="pref2">
+                                <span class="priority-badge">2nd</span>
+                                Second Choice
+                            </label>
+                            <select id="pref2" class="room-select">
+                                <option value="">Select second choice</option>
+                            </select>
+                        </div>
+                        <div class="preference-item">
+                            <label for="pref3">
+                                <span class="priority-badge">3rd</span>
+                                Third Choice
+                            </label>
+                            <select id="pref3" class="room-select">
+                                <option value="">Select third choice</option>
+                            </select>
+                        </div>
+                        <div class="preference-item">
+                            <label for="pref4">
+                                <span class="priority-badge">4th</span>
+                                Fourth Choice
+                            </label>
+                            <select id="pref4" class="room-select">
+                                <option value="">Select fourth choice</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closePreferencesModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="submitPreferences()">
+                    <span class="btn-icon">🎯</span>
+                    Submit Preferences
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script src="js/room-selection.js"></script>
+    <script>
+        let currentGroupId = null;
+        let availableRooms = [];
+
+        // Check authentication
+        if (!localStorage.getItem('token')) {
+            window.location.href = 'login.html';
+        }
+
+        // Setup navigation based on role
+        function setupNavigation() {
+            const role = localStorage.getItem('role');
+            const navMenu = document.getElementById('navMenu');
+            
+            if (role === 'ROLE_ADMIN') {
+                // Admin shouldn't access room selection - redirect
+                window.location.href = 'dashboard_admin.html';
+                return;
+            } else {
+                navMenu.innerHTML = `
+                    <a href="dashboard_student.html" class="nav-link">Dashboard</a>
+                    <a href="room_selection.html" class="nav-link active">Room Selection</a>
+                    <a href="payments.html" class="nav-link">Payments</a>
+                    <a href="notices.html" class="nav-link">Notices</a>
+                    <a href="complaints.html" class="nav-link">Complaints</a>
+                `;
+            }
+        }
+
+        // Load page data
+        document.addEventListener('DOMContentLoaded', function() {
+            setupNavigation();
+            loadMyGroups();
+            loadAvailableGroups();
+            loadFullGroups();
+            generateRoomOptions();
+        });
+
+        function generateRoomOptions() {
+            availableRooms = [];
+            for (let floor = 1; floor <= 4; floor++) {
+                for (let room = 1; room <= 27; room++) {
+                    availableRooms.push(floor * 100 + room);
+                }
+            }
+
+            const selects = ['pref1', 'pref2', 'pref3', 'pref4'];
+            selects.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                select.innerHTML = '<option value="">Select Room</option>';
+                availableRooms.forEach(room => {
+                    const option = document.createElement('option');
+                    option.value = room;
+                    option.textContent = room;
+                    select.appendChild(option);
+                });
+            });
+        }
+
+        async function loadMyGroups() {
+            try {
+                const response = await fetch('http://localhost:8080/api/groups/my', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    // Remove duplicates by groupId (creator is also a member)
+                    const allGroupsMap = new Map();
+                    [...data.createdGroups, ...data.memberGroups].forEach(group => {
+                        allGroupsMap.set(group.groupId, group);
+                    });
+                    const allGroups = Array.from(allGroupsMap.values());
+                    
+                    const groupsHtml = allGroups.map(group => {
+                        const isComplete = group.members.length === 4;
+                        const hasPreferences = group.preferencesSubmittedAt;
+                        const canSubmitPreferences = isComplete && !hasPreferences;
+                        
+                        return `
+                            <div class="group-card my-group ${hasPreferences ? 'preferences-submitted' : ''}">
+                                <div class="group-card-header">
+                                    <div class="group-title">
+                                        <h4>🏠 Group ${group.groupId}</h4>
+                                        <div class="group-badges">
+                                            ${isComplete ? '<span class="badge badge-complete">Complete</span>' : '<span class="badge badge-incomplete">Incomplete</span>'}
+                                            ${hasPreferences ? '<span class="badge badge-preferences">Preferences Set</span>' : ''}
+                                        </div>
+                                    </div>
+                                    <div class="group-stats">
+                                        <div class="stat-item">
+                                            <span class="stat-icon">👤</span>
+                                            <span>${group.members.length}/4</span>
+                                        </div>
+                                        <div class="stat-item">
+                                            <span class="stat-icon">⭐</span>
+                                            <span>${group.totalPoints} pts</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="group-card-body">
+                                    <div class="group-info">
+                                        <div class="info-row">
+                                            <span class="info-label">👑 Creator:</span>
+                                            <span class="info-value">${group.creator.name}</span>
+                                        </div>
+                                        <div class="members-display">
+                                            <span class="info-label">👥 Members:</span>
+                                            <div class="member-chips">
+                                                ${group.members.map(member => `
+                                                    <div class="member-chip">
+                                                        <span class="member-name">${member.name}</span>
+                                                        <span class="member-points">${member.totalPoints || 0}pts</span>
+                                                    </div>
+                                                `).join('')}
+                                                ${!isComplete ? Array(4 - group.members.length).fill().map(() => `
+                                                    <div class="member-chip empty">
+                                                        <span class="member-name">Empty Slot</span>
+                                                    </div>
+                                                `).join('') : ''}
+                                            </div>
+                                        </div>
+                                        ${!isComplete ? `
+                                            <div class="group-note">
+                                                <span class="note-icon">💡</span>
+                                                Need ${4 - group.members.length} more member${4 - group.members.length > 1 ? 's' : ''} to complete group
+                                            </div>
+                                        ` : ''}
+                                        ${hasPreferences && group.preferences ? `
+                                            <div class="preferences-display">
+                                                <span class="info-label">🎯 Room Preferences:</span>
+                                                <div class="preferences-list">
+                                                    ${group.preferences.map((room, index) => `
+                                                        <span class="preference-chip">
+                                                            <span class="pref-priority">${index + 1}</span>
+                                                            <span class="pref-room">Room ${room}</span>
+                                                        </span>
+                                                    `).join('')}
+                                                </div>
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                    ${canSubmitPreferences ? `
+                                        <div class="group-actions">
+                                            <button class="btn btn-primary btn-modern" onclick="showPreferencesModal(${group.groupId})">
+                                                <span class="btn-icon">🎯</span>
+                                                Submit Room Preferences
+                                            </button>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                    
+                    document.getElementById('myGroups').innerHTML = groupsHtml || `
+                        <div class="empty-state">
+                            <div class="empty-icon">👥</div>
+                            <h3>No Groups Yet</h3>
+                            <p>Create a new group or join an existing one to get started with room selection.</p>
+                            <button class="btn btn-primary" onclick="createGroup()">
+                                <span class="btn-icon">➕</span>
+                                Create Your First Group
+                            </button>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('myGroups').innerHTML = `
+                    <div class="error-state">
+                        <div class="error-icon">⚠️</div>
+                        <h3>Unable to Load Groups</h3>
+                        <p>Please check your connection and try again.</p>
+                        <button class="btn btn-primary" onclick="loadMyGroups()">Retry</button>
+                    </div>
+                `;
+            }
+        }
+
+        async function loadAvailableGroups() {
+            try {
+                const response = await fetch('http://localhost:8080/api/groups/available', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const availableGroups = await response.json();
+                    
+                    const groupsHtml = availableGroups.map(group => {
+                        const slotsAvailable = 4 - group.members.length;
+                        
+                        return `
+                            <div class="group-card available-group">
+                                <div class="group-card-header">
+                                    <div class="group-title">
+                                        <h4>🔓 Group ${group.groupId}</h4>
+                                        <div class="group-badges">
+                                            <span class="badge badge-available">${slotsAvailable} slot${slotsAvailable > 1 ? 's' : ''} open</span>
+                                        </div>
+                                    </div>
+                                    <div class="group-stats">
+                                        <div class="stat-item">
+                                            <span class="stat-icon">👤</span>
+                                            <span>${group.members.length}/4</span>
+                                        </div>
+                                        <div class="stat-item">
+                                            <span class="stat-icon">⭐</span>
+                                            <span>${group.totalPoints} pts</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="group-card-body">
+                                    <div class="group-info">
+                                        <div class="info-row">
+                                            <span class="info-label">👑 Creator:</span>
+                                            <span class="info-value">${group.creator.name}</span>
+                                        </div>
+                                        <div class="members-display">
+                                            <span class="info-label">👥 Current Members:</span>
+                                            <div class="member-chips">
+                                                ${group.members.map(member => `
+                                                    <div class="member-chip">
+                                                        <span class="member-name">${member.name}</span>
+                                                        <span class="member-points">${member.totalPoints || 0}pts</span>
+                                                    </div>
+                                                `).join('')}
+                                                ${Array(slotsAvailable).fill().map(() => `
+                                                    <div class="member-chip empty available">
+                                                        <span class="member-name">Join Now!</span>
+                                                        <span class="join-icon">➕</span>
+                                                    </div>
+                                                `).join('')}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="group-actions">
+                                        <button class="btn btn-primary btn-modern" onclick="showJoinGroupModal(${group.groupId}, '${group.creator.name}', ${group.members.length})">
+                                            <span class="btn-icon">🤝</span>
+                                            Join This Group
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                    
+                    document.getElementById('availableGroups').innerHTML = groupsHtml || `
+                        <div class="empty-state">
+                            <div class="empty-icon">🔍</div>
+                            <h3>No Available Groups</h3>
+                            <p>All groups are currently full or you're already in all available groups. Create a new group instead!</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('availableGroups').innerHTML = `
+                    <div class="error-state">
+                        <div class="error-icon">⚠️</div>
+                        <h3>Unable to Load Available Groups</h3>
+                        <p>Please check your connection and try again.</p>
+                        <button class="btn btn-primary" onclick="loadAvailableGroups()">Retry</button>
+                    </div>
+                `;
+            }
+        }
+
+        async function createGroup() {
+            try {
+                const response = await fetch('http://localhost:8080/api/groups/create', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    showNotification(`Group ${result.group.groupId} created successfully!`, 'success');
+                    loadMyGroups();
+                    loadAvailableGroups();
+                } else {
+                    const error = await response.json();
+                    showNotification(error.error || 'Failed to create group', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error', 'error');
+            }
+        }
+
+        function showJoinGroupModal(groupId, creatorName, memberCount) {
+            currentGroupId = groupId;
+            document.getElementById('groupInfo').innerHTML = `
+                <div class="group-info-grid">
+                    <div class="info-card">
+                        <div class="info-icon">🏠</div>
+                        <div class="info-content">
+                            <span class="info-label">Group ID</span>
+                            <span class="info-value">${groupId}</span>
+                        </div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-icon">👑</div>
+                        <div class="info-content">
+                            <span class="info-label">Creator</span>
+                            <span class="info-value">${creatorName}</span>
+                        </div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-icon">👥</div>
+                        <div class="info-content">
+                            <span class="info-label">Current Members</span>
+                            <span class="info-value">${memberCount}/4</span>
+                        </div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-icon">🎯</div>
+                        <div class="info-content">
+                            <span class="info-label">Available Slots</span>
+                            <span class="info-value">${4 - memberCount}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('joinGroupModal').style.display = 'block';
+        }
+
+        function closeJoinGroupModal() {
+            document.getElementById('joinGroupModal').style.display = 'none';
+            currentGroupId = null;
+        }
+
+        async function confirmJoinGroup() {
+            try {
+                const response = await fetch(`http://localhost:8080/api/groups/${currentGroupId}/join`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    showNotification('Joined group successfully!', 'success');
+                    closeJoinGroupModal();
+                    loadMyGroups();
+                    loadAvailableGroups();
+                } else {
+                    const error = await response.json();
+                    showNotification(error.error || 'Failed to join group', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error', 'error');
+            }
+        }
+
+        function showPreferencesModal(groupId) {
+            currentGroupId = groupId;
+            document.getElementById('preferencesModal').style.display = 'block';
+        }
+
+        function closePreferencesModal() {
+            document.getElementById('preferencesModal').style.display = 'none';
+            currentGroupId = null;
+            document.getElementById('preferencesForm').reset();
+        }
+
+        async function submitPreferences() {
+            const preferences = [
+                parseInt(document.getElementById('pref1').value),
+                parseInt(document.getElementById('pref2').value),
+                parseInt(document.getElementById('pref3').value),
+                parseInt(document.getElementById('pref4').value)
+            ].filter(p => p);
+
+            if (preferences.length !== 4) {
+                showNotification('Please select exactly 4 room preferences', 'error');
+                return;
+            }
+
+            // Validate room numbers
+            const invalidRooms = preferences.filter(room => {
+                const floor = Math.floor(room / 100);
+                const roomNum = room % 100;
+                return !(floor >= 1 && floor <= 4 && roomNum >= 1 && roomNum <= 27);
+            });
+
+            if (invalidRooms.length > 0) {
+                showNotification(`Invalid room numbers: ${invalidRooms.join(', ')}. Valid ranges: 101-127, 201-227, 301-327, 401-427`, 'error');
+                return;
+            }
+
+            // Check for duplicates
+            if (new Set(preferences).size !== preferences.length) {
+                showNotification('Room preferences must be unique', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`http://localhost:8080/api/groups/${currentGroupId}/preferences`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify({ preferences: preferences })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    showNotification('Room preferences submitted successfully!', 'success');
+                    closePreferencesModal();
+                    loadMyGroups();
+                } else {
+                    const error = await response.json();
+                    showNotification(error.error || 'Failed to submit preferences', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error', 'error');
+            }
+        }
+
+        async function loadFullGroups() {
+            try {
+                const response = await fetch('http://localhost:8080/api/groups/full', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const fullGroups = await response.json();
+                    
+                    const groupsHtml = fullGroups.map(group => {
+                        const hasPreferences = group.preferencesSubmittedAt;
+                        
+                        return `
+                            <div class="complete-group-card ${hasPreferences ? 'ready-allocation' : 'awaiting-preferences'}">
+                                <div class="complete-group-header">
+                                    <div class="group-title">
+                                        <h4>🏆 Group ${group.groupId}</h4>
+                                        <div class="priority-rank">
+                                            <span class="rank-label">Priority Rank</span>
+                                            <span class="rank-badge">${group.totalPoints} points</span>
+                                        </div>
+                                    </div>
+                                    <div class="group-status ${hasPreferences ? 'ready' : 'pending'}">
+                                        ${hasPreferences ? '✅ Ready for Allocation' : '⏳ Awaiting Preferences'}
+                                    </div>
+                                </div>
+                                <div class="complete-group-body">
+                                    <div class="group-overview">
+                                        <div class="overview-item">
+                                            <span class="overview-label">👑 Creator</span>
+                                            <span class="overview-value">${group.creator.name}</span>
+                                        </div>
+                                        <div class="overview-item">
+                                            <span class="overview-label">⭐ Total Points</span>
+                                            <span class="overview-value">${group.totalPoints}</span>
+                                        </div>
+                                        <div class="overview-item">
+                                            <span class="overview-label">👥 Members</span>
+                                            <span class="overview-value">4/4 Complete</span>
+                                        </div>
+                                    </div>
+                                    <div class="members-grid">
+                                        ${group.members.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0)).map((member, index) => `
+                                            <div class="member-card">
+                                                <div class="member-avatar">${member.name.charAt(0).toUpperCase()}</div>
+                                                <div class="member-details">
+                                                    <span class="member-name">${member.name}</span>
+                                                    <span class="member-points">${member.totalPoints || 0} points</span>
+                                                </div>
+                                                ${index === 0 ? '<div class="top-contributor">🌟</div>' : ''}
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                    ${hasPreferences && group.preferences ? `
+                                        <div class="preferences-section">
+                                            <h5>🎯 Room Preferences (Priority Order)</h5>
+                                            <div class="preferences-grid">
+                                                ${group.preferences.map((room, index) => `
+                                                    <div class="preference-item">
+                                                        <span class="preference-rank">${index + 1}</span>
+                                                        <span class="preference-room">Room ${room}</span>
+                                                        <span class="preference-floor">Floor ${Math.floor(room / 100)}</span>
+                                                    </div>
+                                                `).join('')}
+                                            </div>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                    
+                    document.getElementById('fullGroups').innerHTML = groupsHtml || `
+                        <div class="empty-state">
+                            <div class="empty-icon">🏆</div>
+                            <h3>No Complete Groups Yet</h3>
+                            <p>Groups need exactly 4 members to be considered complete and ready for room allocation.</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('fullGroups').innerHTML = `
+                    <div class="error-state">
+                        <div class="error-icon">⚠️</div>
+                        <h3>Unable to Load Complete Groups</h3>
+                        <p>Please check your connection and try again.</p>
+                        <button class="btn btn-primary" onclick="loadFullGroups()">Retry</button>
+                    </div>
+                `;
+            }
+        }
+
+        function refreshGroups() {
+            loadMyGroups();
+            loadAvailableGroups();
+            loadFullGroups();
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

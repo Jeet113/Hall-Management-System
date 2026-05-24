@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Complaints - Hall Management System</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .status-indicator {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-pending { background-color: #fff3cd; color: #856404; }
+        .status-resolved { background-color: #d1edff; color: #0c5460; }
+        .complaint-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            background: white;
+        }
+        .complaint-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .complaint-meta {
+            color: #666;
+            font-size: 14px;
+            margin-top: 8px;
+        }
+        .error-message {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 16px 0;
+        }
+        .success-message {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 4px;
+            margin: 16px 0;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        .stats-container {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            flex: 1;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>Hall Management</h2>
+        </div>
+        <div class="nav-menu">
+            <a href="dashboard_admin.html" class="nav-link">Dashboard</a>
+            <a href="admin_students.html" class="nav-link">Students</a>
+            <a href="admin_payments.html" class="nav-link">Payments</a>
+            <a href="admin_notices.html" class="nav-link">Notices</a>
+            <a href="new_admin_complaints.html" class="nav-link active">Complaints</a>
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-secondary" onclick="toggleTheme()">🌙</button>
+            <button class="btn btn-outline" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Complaint Management</h1>
+            <p>View and manage student complaints</p>
+        </div>
+
+        <!-- Authentication Status -->
+        <div id="authStatus"></div>
+
+        <!-- Statistics -->
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-number" id="totalCount">-</div>
+                <div class="stat-label">Total Complaints</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="pendingCount">-</div>
+                <div class="stat-label">Pending</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="resolvedCount">-</div>
+                <div class="stat-label">Resolved</div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Filters</h3>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; gap: 16px; align-items: center;">
+                    <select id="statusFilter" onchange="loadComplaints()">
+                        <option value="">All Status</option>
+                        <option value="PENDING">Pending Only</option>
+                        <option value="RESOLVED">Resolved Only</option>
+                    </select>
+                    <input type="text" id="searchInput" placeholder="Search by student name..." style="flex: 1;">
+                    <button class="btn btn-primary" onclick="searchComplaints()">Search</button>
+                    <button class="btn btn-secondary" onclick="clearFilters()">Clear</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Complaints List -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Complaints</h3>
+                <button class="btn btn-primary" onclick="loadComplaints()">Refresh</button>
+            </div>
+            <div class="card-body">
+                <div id="complaintsContainer">
+                    <div class="loading">Loading complaints...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Global variables
+        let allComplaints = [];
+        let currentFilter = '';
+
+        // Check authentication on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthentication();
+            loadComplaints();
+        });
+
+        function checkAuthentication() {
+            const token = localStorage.getItem('token');
+            const role = localStorage.getItem('role');
+            const userEmail = localStorage.getItem('userEmail');
+            
+            console.log('Auth Check - Token:', token ? 'Present' : 'Missing');
+            console.log('Auth Check - Role:', role);
+            console.log('Auth Check - Email:', userEmail);
+            
+            const authStatusDiv = document.getElementById('authStatus');
+            
+            if (!token) {
+                authStatusDiv.innerHTML = '<div class="error-message">⚠️ Not logged in. <a href="login.html">Please login</a></div>';
+                return false;
+            }
+            
+            if (role !== 'ROLE_ADMIN') {
+                authStatusDiv.innerHTML = '<div class="error-message">⚠️ Admin access required. Current role: ' + role + '</div>';
+                return false;
+            }
+            
+            authStatusDiv.innerHTML = '<div class="success-message">✅ Logged in as Admin: ' + userEmail + '</div>';
+            return true;
+        }
+
+        async function loadComplaints() {
+            console.log('=== LOADING COMPLAINTS ===');
+            
+            // Check authentication first
+            if (!checkAuthentication()) {
+                return;
+            }
+            
+            const container = document.getElementById('complaintsContainer');
+            container.innerHTML = '<div class="loading">Loading complaints...</div>';
+            
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch('http://localhost:8080/api/admin/complaints', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('Response Status:', response.status);
+                console.log('Response Headers:', response.headers);
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('Error Response:', errorText);
+                    throw new Error(`HTTP ${response.status}: ${errorText}`);
+                }
+                
+                const result = await response.json();
+                console.log('API Response:', result);
+                
+                if (result.success) {
+                    allComplaints = result.complaints || [];
+                    displayComplaints(allComplaints);
+                    updateStats(allComplaints);
+                } else {
+                    throw new Error(result.error || 'Unknown error');
+                }
+                
+            } catch (error) {
+                console.error('Error loading complaints:', error);
+                container.innerHTML = `
+                    <div class="error-message">
+                        <h4>Error Loading Complaints</h4>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <p><strong>Suggestion:</strong> Try refreshing the page or logging in again.</p>
+                        <button class="btn btn-primary" onclick="loadComplaints()">Retry</button>
+                        <button class="btn btn-secondary" onclick="window.location.href='login.html'">Login Again</button>
+                    </div>
+                `;
+            }
+        }
+
+        function displayComplaints(complaints) {
+            const container = document.getElementById('complaintsContainer');
+            
+            if (!complaints || complaints.length === 0) {
+                container.innerHTML = '<div class="loading">No complaints found.</div>';
+                return;
+            }
+            
+            const complaintsHtml = complaints.map(complaint => `
+                <div class="complaint-card">
+                    <div class="complaint-header">
+                        <div>
+                            <h4>Complaint #${complaint.complaintId}</h4>
+                            <div><strong>${complaint.student?.name || 'Unknown Student'}</strong></div>
+                            <div style="color: #666; font-size: 14px;">
+                                ID: ${complaint.student?.studentId || 'N/A'} | 
+                                Email: ${complaint.student?.universityEmail || 'N/A'}
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="status-indicator status-${complaint.status?.toLowerCase() || 'unknown'}">
+                                ${complaint.status || 'UNKNOWN'}
+                            </div>
+                            ${complaint.status === 'PENDING' ? `
+                                <button class="btn btn-sm btn-success" style="margin-top: 8px;" onclick="resolveComplaint(${complaint.complaintId})">
+                                    Mark Resolved
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div class="complaint-content">
+                        <p><strong>Description:</strong></p>
+                        <p>${complaint.description || 'No description provided'}</p>
+                    </div>
+                    <div class="complaint-meta">
+                        <div>Submitted: ${complaint.submittedAt ? new Date(complaint.submittedAt).toLocaleString() : 'Unknown'}</div>
+                        ${complaint.resolvedAt ? `<div>Resolved: ${new Date(complaint.resolvedAt).toLocaleString()}</div>` : ''}
+                    </div>
+                </div>
+            `).join('');
+            
+            container.innerHTML = complaintsHtml;
+        }
+
+        function updateStats(complaints) {
+            const total = complaints.length;
+            const pending = complaints.filter(c => c.status === 'PENDING').length;
+            const resolved = complaints.filter(c => c.status === 'RESOLVED').length;
+            
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('pendingCount').textContent = pending;
+            document.getElementById('resolvedCount').textContent = resolved;
+        }
+
+        function searchComplaints() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            
+            let filtered = allComplaints;
+            
+            if (searchTerm) {
+                filtered = filtered.filter(complaint => 
+                    (complaint.student?.name || '').toLowerCase().includes(searchTerm) ||
+                    (complaint.student?.studentId || '').toLowerCase().includes(searchTerm) ||
+                    (complaint.description || '').toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            if (statusFilter) {
+                filtered = filtered.filter(complaint => complaint.status === statusFilter);
+            }
+            
+            displayComplaints(filtered);
+        }
+
+        function clearFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('statusFilter').value = '';
+            displayComplaints(allComplaints);
+        }
+
+        async function resolveComplaint(complaintId) {
+            if (!confirm('Are you sure you want to mark this complaint as resolved?')) {
+                return;
+            }
+            
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`http://localhost:8080/api/admin/complaints/${complaintId}/resolve`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    showNotification('Complaint resolved successfully!', 'success');
+                    loadComplaints(); // Reload complaints
+                } else {
+                    const errorText = await response.text();
+                    showNotification('Failed to resolve complaint: ' + errorText, 'error');
+                }
+            } catch (error) {
+                showNotification('Network error: ' + error.message, 'error');
+            }
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+
+        function showNotification(message, type) {
+            // Simple notification system
+            const notification = document.createElement('div');
+            notification.className = type === 'success' ? 'success-message' : 'error-message';
+            notification.textContent = message;
+            notification.style.position = 'fixed';
+            notification.style.top = '20px';
+            notification.style.right = '20px';
+            notification.style.zIndex = '1000';
+            notification.style.maxWidth = '300px';
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

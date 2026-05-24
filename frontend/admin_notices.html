@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Notices - Hall Management System</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>Hall Management</h2>
+        </div>
+        <div class="nav-menu">
+            <a href="dashboard_admin.html" class="nav-link">Dashboard</a>
+            <a href="admin_students.html" class="nav-link">Students</a>
+            <a href="admin_payments.html" class="nav-link">Payments</a>
+            <a href="admin_notices.html" class="nav-link active">Notices</a>
+            <a href="admin_complaints.html" class="nav-link">Complaints</a>
+            <a href="admin_room_allocation.html" class="nav-link">Room Allocation</a>
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-secondary" onclick="toggleTheme()">🌙</button>
+            <button class="btn btn-outline" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Notice Management</h1>
+            <p>Create and manage system notices</p>
+        </div>
+
+        <div class="notices-grid">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Create New Notice</h3>
+                </div>
+                <div class="card-body">
+                    <form id="noticeForm">
+                        <div class="form-group">
+                            <label for="noticeTitle">Title</label>
+                            <input type="text" id="noticeTitle" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="noticeDescription">Description</label>
+                            <textarea id="noticeDescription" rows="4" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-full">Create Notice</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Search Notices</h3>
+                </div>
+                <div class="card-body">
+                    <div class="search-container">
+                        <input type="text" id="searchInput" placeholder="Search notices..." onkeyup="searchNotices()">
+                        <button class="btn btn-primary" onclick="searchNotices()">Search</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>All Notices</h3>
+                    <span id="noticesCount" class="badge">0</span>
+                </div>
+                <div class="card-body">
+                    <div id="noticesList">
+                        <div class="loading">Loading notices...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Initialize theme and authentication
+        function initializePage() {
+            // Set dark theme by default
+            if (!localStorage.getItem('theme')) {
+                localStorage.setItem('theme', 'dark');
+            }
+            const theme = localStorage.getItem('theme');
+            document.documentElement.setAttribute('data-theme', theme);
+            
+            // Check authentication
+            if (!localStorage.getItem('token') || localStorage.getItem('role') !== 'ROLE_ADMIN') {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            loadNotices();
+        }
+
+        // Load page data
+        document.addEventListener('DOMContentLoaded', initializePage);
+
+        document.getElementById('noticeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const noticeData = {
+                title: document.getElementById('noticeTitle').value,
+                description: document.getElementById('noticeDescription').value
+            };
+
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/notices', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify(noticeData)
+                });
+
+                if (response.ok) {
+                    showNotification('Notice created successfully', 'success');
+                    e.target.reset();
+                    loadNotices();
+                } else {
+                    const result = await response.json();
+                    showNotification(result.error || 'Failed to create notice', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error', 'error');
+            }
+        });
+
+        async function loadNotices(searchTerm = '') {
+            try {
+                const notices = await App.AdminAPI.getAllNotices(searchTerm);
+                
+                const noticesHtml = notices.map(notice => `
+                    <div class="notice-item">
+                        <div class="notice-header">
+                            <h3>${notice.title}</h3>
+                            <div class="notice-actions">
+                                <button class="btn btn-sm btn-warning" onclick="editNotice(${notice.noticeId})">Edit</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteNotice(${notice.noticeId})">Delete</button>
+                            </div>
+                        </div>
+                        <div class="notice-content">
+                            <p>${notice.description}</p>
+                            <small class="notice-date">Posted: ${new Date(notice.postedAt).toLocaleDateString()}</small>
+                        </div>
+                    </div>
+                `).join('');
+                
+                document.getElementById('noticesList').innerHTML = noticesHtml || '<p>No notices found</p>';
+                document.getElementById('noticesCount').textContent = notices.length;
+            } catch (error) {
+                console.error('Error loading notices:', error);
+                document.getElementById('noticesList').innerHTML = '<p>Error loading notices</p>';
+                document.getElementById('noticesCount').textContent = '0';
+            }
+        }
+
+        async function deleteNotice(noticeId) {
+            if (confirm('Are you sure you want to delete this notice?')) {
+                try {
+                    const response = await fetch(`http://localhost:8080/api/admin/notices/${noticeId}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Authorization': 'Bearer ' + localStorage.getItem('token')
+                        }
+                    });
+
+                    if (response.ok) {
+                        showNotification('Notice deleted successfully', 'success');
+                        loadNotices();
+                    } else {
+                        showNotification('Failed to delete notice', 'error');
+                    }
+                } catch (error) {
+                    showNotification('Network error', 'error');
+                }
+            }
+        }
+
+        async function editNotice(noticeId) {
+            // For now, just show an alert. You can implement a modal edit form later
+            showNotification('Edit functionality coming soon', 'info');
+        }
+
+        function searchNotices() {
+            const searchTerm = document.getElementById('searchInput').value;
+            loadNotices(searchTerm);
+        }
+
+        function logout() {
+            // Keep theme preference but clear auth data
+            const theme = localStorage.getItem('theme');
+            localStorage.clear();
+            if (theme) {
+                localStorage.setItem('theme', theme);
+            }
+            showNotification('Successfully logged out', 'success');
+            setTimeout(() => {
+                window.location.href = 'login.html';
+            }, 1500);
+        }
+    </script>
+</body>
+</html>

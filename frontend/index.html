@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hall Management System</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="welcome-container">
+            <div class="welcome-card">
+                <div class="welcome-header">
+                    <h1>🏠 Hall Management System</h1>
+                    <p>Welcome to the comprehensive hall management platform</p>
+                </div>
+                
+                <div class="welcome-content">
+                    <div class="feature-grid">
+                        <div class="feature-card">
+                            <div class="feature-icon">👥</div>
+                            <h3>Student Portal</h3>
+                            <p>Manage your profile, room selection, payments, and more</p>
+                            <a href="login.html" class="btn btn-primary">Student Login</a>
+                        </div>
+                        
+                        <div class="feature-card">
+                            <div class="feature-icon">👨‍💼</div>
+                            <h3>Admin Portal</h3>
+                            <p>Administrate students, rooms, payments, and system operations</p>
+                            <a href="login.html" class="btn btn-secondary">Admin Login</a>
+                        </div>
+                        
+                        <div class="feature-card">
+                            <div class="feature-icon">📝</div>
+                            <h3>New Student?</h3>
+                            <p>Create your account and join the hall management system</p>
+                            <a href="signup.html" class="btn btn-outline">Sign Up</a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="welcome-footer">
+                    <div class="nav-actions">
+                        <button class="btn btn-secondary" onclick="toggleTheme()">🌙</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/app.js"></script>
+    <script>
+        // Initialize theme
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeTheme();
+        });
+    </script>
+</body>
+</html>

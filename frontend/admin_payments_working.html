@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Payments - Working Version</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { background: #2c3e50; color: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; }
+        .payment-grid { display: grid; gap: 20px; }
+        .payment-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .payment-item { border: 1px solid #ddd; margin: 10px 0; padding: 15px; border-radius: 5px; background: #f9f9f9; }
+        .payment-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .payment-header h4 { margin: 0; color: #2c3e50; }
+        .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; }
+        .btn-success { background: #27ae60; color: white; }
+        .payment-details p { margin: 5px 0; color: #555; }
+        .status { padding: 20px; text-align: center; font-size: 16px; }
+        .error { color: #e74c3c; }
+        .success { color: #27ae60; }
+        .loading { color: #3498db; }
+        .login-section { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Admin Payment Verification System</h1>
+            <p>Manage and verify student payments</p>
+        </div>
+
+        <div class="login-section">
+            <h3>Quick Login</h3>
+            <div class="form-group">
+                <label>Email:</label>
+                <input type="email" id="email" value="admin1@hall.edu" />
+            </div>
+            <div class="form-group">
+                <label>Password:</label>
+                <input type="password" id="password" value="Admin@123" />
+            </div>
+            <button class="btn btn-primary" onclick="login()">Login & Load Payments</button>
+            <button class="btn btn-success" onclick="loadPayments()">Load Payments (Skip Login)</button>
+        </div>
+
+        <div class="payment-grid">
+            <div class="payment-card">
+                <h3>Unverified Payments</h3>
+                <div id="unverifiedPayments">
+                    <div class="status loading">Click "Login & Load Payments" or "Load Payments" to start</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let authToken = null;
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            document.getElementById('unverifiedPayments').innerHTML = '<div class="status loading">Logging in...</div>';
+            
+            try {
+                const response = await fetch('http://localhost:8080/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    authToken = result.token;
+                    document.getElementById('unverifiedPayments').innerHTML = '<div class="status success">Login successful! Loading payments...</div>';
+                    setTimeout(loadPayments, 1000);
+                } else {
+                    document.getElementById('unverifiedPayments').innerHTML = '<div class="status error">Login failed. Check credentials.</div>';
+                }
+            } catch (error) {
+                document.getElementById('unverifiedPayments').innerHTML = '<div class="status error">Login error: ' + error.message + '</div>';
+            }
+        }
+
+        async function loadPayments() {
+            // Use stored token or get a new one
+            if (!authToken) {
+                document.getElementById('unverifiedPayments').innerHTML = '<div class="status loading">Getting authentication token...</div>';
+                try {
+                    const loginResponse = await fetch('http://localhost:8080/api/auth/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            email: 'admin1@hall.edu', 
+                            password: 'Admin@123' 
+                        })
+                    });
+                    
+                    if (loginResponse.ok) {
+                        const loginResult = await loginResponse.json();
+                        authToken = loginResult.token;
+                    } else {
+                        document.getElementById('unverifiedPayments').innerHTML = '<div class="status error">Authentication failed</div>';
+                        return;
+                    }
+                } catch (error) {
+                    document.getElementById('unverifiedPayments').innerHTML = '<div class="status error">Authentication error: ' + error.message + '</div>';
+                    return;
+                }
+            }
+
+            document.getElementById('unverifiedPayments').innerHTML = '<div class="status loading">Loading unverified payments...</div>';
+            
+            try {
+                const response = await fetch('http://localhost:8080/api/admin/payments/unverified', {
+                    headers: {
+                        'Authorization': 'Bearer ' + authToken,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const payments = await response.json();
+                    displayPayments(payments);
+                } else {
+                    document.getElementById('unverifiedPayments').innerHTML = '<div class="status error">Failed to load payments: ' + response.status + '</div>';
+                }
+            } catch (error) {
+                document.getElementById('unverifiedPayments').innerHTML = '<div class="status error">Error loading payments: ' + error.message + '</div>';
+            }
+        }
+
+        function displayPayments(payments) {
+            if (payments.length === 0) {
+                document.getElementById('unverifiedPayments').innerHTML = '<div class="status">No unverified payments found</div>';
+                return;
+            }
+
+            const paymentsHtml = payments.map(payment => `
+                <div class="payment-item">
+                    <div class="payment-header">
+                        <h4>${payment.studentName} (${payment.studentId})</h4>
+                        <button class="btn btn-primary" onclick="verifyPayment(${payment.paymentId})">
+                            Verify Payment
+                        </button>
+                    </div>
+                    <div class="payment-details">
+                        <p><strong>Type:</strong> ${payment.paymentType}</p>
+                        <p><strong>Amount:</strong> $${payment.amount}</p>
+                        <p><strong>Period:</strong> ${payment.monthOrInterval}</p>
+                        <p><strong>Email:</strong> ${payment.studentEmail}</p>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('unverifiedPayments').innerHTML = paymentsHtml;
+        }
+
+        async function verifyPayment(paymentId) {
+            if (!authToken) {
+                alert('Please login first');
+                return;
+            }
+
+            try {
+                const response = await fetch(`http://localhost:8080/api/admin/payments/verify/${paymentId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + authToken,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    alert('Payment verified successfully!');
+                    loadPayments(); // Refresh the list
+                } else {
+                    alert('Failed to verify payment');
+                }
+            } catch (error) {
+                alert('Error verifying payment: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

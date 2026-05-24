@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notices - Hall Management System</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <h2>Hall Management</h2>
+        </div>
+        <div class="nav-menu" id="navMenu">
+            <!-- Navigation will be populated based on user role -->
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-secondary" onclick="toggleTheme()">🌙</button>
+            <button class="btn btn-outline" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Modern Page Header -->
+        <div class="page-header-modern">
+            <div class="page-title">
+                <div class="title-icon">📢</div>
+                <div class="title-content">
+                    <h1>Notice Board</h1>
+                    <p>Stay informed with the latest announcements and updates</p>
+                </div>
+            </div>
+            <div class="page-actions">
+                <div class="search-container-modern">
+                    <div class="search-input-wrapper">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="searchInput" placeholder="Search notices..." 
+                               onkeyup="handleSearchInput(event)">
+                        <button class="search-clear" onclick="clearSearch()" style="display: none;">✕</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notice Statistics -->
+        <div class="notice-stats">
+            <div class="stat-item">
+                <div class="stat-icon">📝</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="totalNotices">-</span>
+                    <span class="stat-label">Total Notices</span>
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon">📅</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="recentNotices">-</span>
+                    <span class="stat-label">This Week</span>
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon">🔔</div>
+                <div class="stat-info">
+                    <span class="stat-value" id="importantNotices">-</span>
+                    <span class="stat-label">Important</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notices Content -->
+        <div class="notices-container">
+            <div class="notices-header">
+                <h2>📋 All Announcements</h2>
+                <div class="filter-options">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="recent">Recent</button>
+                    <button class="filter-btn" data-filter="important">Important</button>
+                </div>
+            </div>
+            
+            <div class="notices-list" id="noticesList">
+                <div class="loading-state">
+                    <div class="loading-spinner"></div>
+                    <p>Loading notices...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Check authentication
+        if (!localStorage.getItem('token')) {
+            window.location.href = 'login.html';
+        }
+
+        // Setup navigation based on role
+        function setupNavigation() {
+            const role = localStorage.getItem('role');
+            const navMenu = document.getElementById('navMenu');
+            
+            if (role === 'ROLE_ADMIN') {
+                navMenu.innerHTML = `
+                    <a href="dashboard_admin.html" class="nav-link">Dashboard</a>
+                    <a href="notices.html" class="nav-link active">Notices</a>
+                    <a href="complaints.html" class="nav-link">Complaints</a>
+                `;
+            } else {
+                navMenu.innerHTML = `
+                    <a href="dashboard_student.html" class="nav-link">Dashboard</a>
+                    <a href="room_selection.html" class="nav-link">Room Selection</a>
+                    <a href="payments.html" class="nav-link">Payments</a>
+                    <a href="notices.html" class="nav-link active">Notices</a>
+                    <a href="complaints.html" class="nav-link">Complaints</a>
+                `;
+            }
+        }
+
+        // Load page data
+        document.addEventListener('DOMContentLoaded', function() {
+            setupNavigation();
+            loadNotices();
+        });
+
+        let allNotices = [];
+        let currentFilter = 'all';
+
+        async function loadNotices(searchTerm = '') {
+            try {
+                // Use AdminAPI for public notices access
+                const notices = await App.AdminAPI.getAllNotices(searchTerm);
+                allNotices = notices;
+                const role = localStorage.getItem('role');
+                
+                // Update statistics
+                updateNoticeStats(notices);
+                
+                const noticesHtml = notices.map(notice => {
+                    const postedDate = new Date(notice.postedAt);
+                    const isRecent = (Date.now() - postedDate) < (7 * 24 * 60 * 60 * 1000); // 7 days
+                    const isImportant = notice.title.toLowerCase().includes('important') || 
+                                       notice.title.toLowerCase().includes('urgent') ||
+                                       notice.description.toLowerCase().includes('important');
+                    
+                    return `
+                        <div class="notice-card" data-recent="${isRecent}" data-important="${isImportant}">
+                            <div class="notice-card-header">
+                                <div class="notice-title-section">
+                                    <h3 class="notice-title">${notice.title}</h3>
+                                    <div class="notice-badges">
+                                        ${isRecent ? '<span class="badge badge-new">New</span>' : ''}
+                                        ${isImportant ? '<span class="badge badge-important">Important</span>' : ''}
+                                    </div>
+                                </div>
+                                <div class="notice-meta">
+                                    <span class="notice-date">
+                                        <span class="date-icon">📅</span>
+                                        ${postedDate.toLocaleDateString()}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="notice-card-body">
+                                <p class="notice-description">${notice.description}</p>
+                                ${role === 'ROLE_ADMIN' ? `
+                                    <div class="notice-admin-actions">
+                                        <button class="btn btn-sm btn-outline" onclick="editNotice(${notice.noticeId})">
+                                            ✏️ Edit
+                                        </button>
+                                        <button class="btn btn-sm btn-danger" onclick="deleteNotice(${notice.noticeId})">
+                                            🗑️ Delete
+                                        </button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                document.getElementById('noticesList').innerHTML = noticesHtml || `
+                    <div class="empty-state">
+                        <div class="empty-icon">📢</div>
+                        <h3>No Notices Found</h3>
+                        <p>There are no announcements to display at the moment.</p>
+                    </div>
+                `;
+                
+                // Apply current filter
+                applyFilter(currentFilter);
+                
+            } catch (error) {
+                console.error('Error loading notices:', error);
+                document.getElementById('noticesList').innerHTML = `
+                    <div class="error-state">
+                        <div class="error-icon">⚠️</div>
+                        <h3>Unable to Load Notices</h3>
+                        <p>Please check your connection and try again.</p>
+                        <button class="btn btn-primary" onclick="loadNotices()">Retry</button>
+                    </div>
+                `;
+            }
+        }
+
+        function updateNoticeStats(notices) {
+            const now = Date.now();
+            const oneWeek = 7 * 24 * 60 * 60 * 1000;
+            
+            const totalNotices = notices.length;
+            const recentNotices = notices.filter(notice => 
+                (now - new Date(notice.postedAt)) < oneWeek
+            ).length;
+            const importantNotices = notices.filter(notice => 
+                notice.title.toLowerCase().includes('important') || 
+                notice.title.toLowerCase().includes('urgent') ||
+                notice.description.toLowerCase().includes('important')
+            ).length;
+            
+            document.getElementById('totalNotices').textContent = totalNotices;
+            document.getElementById('recentNotices').textContent = recentNotices;
+            document.getElementById('importantNotices').textContent = importantNotices;
+        }
+
+        function handleSearchInput(event) {
+            const searchTerm = event.target.value;
+            const clearBtn = document.querySelector('.search-clear');
+            
+            if (searchTerm) {
+                clearBtn.style.display = 'block';
+            } else {
+                clearBtn.style.display = 'none';
+            }
+            
+            // Debounced search
+            clearTimeout(window.searchTimeout);
+            window.searchTimeout = setTimeout(() => {
+                loadNotices(searchTerm);
+            }, 300);
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            document.querySelector('.search-clear').style.display = 'none';
+            loadNotices();
+        }
+
+        function applyFilter(filter) {
+            currentFilter = filter;
+            const notices = document.querySelectorAll('.notice-card');
+            const filterBtns = document.querySelectorAll('.filter-btn');
+            
+            // Update active filter button
+            filterBtns.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+            
+            // Show/hide notices based on filter
+            notices.forEach(notice => {
+                let show = true;
+                
+                switch(filter) {
+                    case 'recent':
+                        show = notice.dataset.recent === 'true';
+                        break;
+                    case 'important':
+                        show = notice.dataset.important === 'true';
+                        break;
+                    case 'all':
+                    default:
+                        show = true;
+                        break;
+                }
+                
+                notice.style.display = show ? 'block' : 'none';
+            });
+        }
+
+        // Add filter event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            setupNavigation();
+            loadNotices();
+            
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    applyFilter(btn.dataset.filter);
+                });
+            });
+        });
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

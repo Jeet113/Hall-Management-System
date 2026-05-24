@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .payment-item { border: 1px solid #ccc; margin: 10px 0; padding: 10px; }
+        .error { color: red; }
+        .success { color: green; }
+        button { padding: 5px 10px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Payment Loading Test</h1>
+    
+    <div>
+        <button onclick="setAuth()">Set Auth</button>
+        <button onclick="clearAuth()">Clear Auth</button>
+        <button onclick="loadPayments()">Load Payments</button>
+    </div>
+    
+    <div id="status"></div>
+    <div id="payments"></div>
+    
+    <script>
+        function setAuth() {
+            localStorage.setItem('token', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbjFAaGFsbC5lZHUiLCJpYXQiOjE3NTgxNDM2MjMsImV4cCI6MTc1ODIzMDAyM30.5G7QeOoNDdjycs1LGY0SmiZ55AcP67D75koAa8u7HBY');
+            localStorage.setItem('role', 'ROLE_ADMIN');
+            document.getElementById('status').innerHTML = '<p class="success">Auth set successfully</p>';
+        }
+        
+        function clearAuth() {
+            localStorage.clear();
+            document.getElementById('status').innerHTML = '<p>Auth cleared</p>';
+            document.getElementById('payments').innerHTML = '';
+        }
+        
+        async function loadPayments() {
+            const token = localStorage.getItem('token');
+            const statusDiv = document.getElementById('status');
+            const paymentsDiv = document.getElementById('payments');
+            
+            statusDiv.innerHTML = '<p>Loading payments...</p>';
+            
+            if (!token) {
+                statusDiv.innerHTML = '<p class="error">No token found. Please set auth first.</p>';
+                return;
+            }
+            
+            try {
+                console.log('Making request to:', 'http://localhost:8080/api/admin/payments/unverified');
+                console.log('Using token:', token);
+                
+                const response = await fetch('http://localhost:8080/api/admin/payments/unverified', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': 'Bearer ' + token,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('Response status:', response.status);
+                console.log('Response ok:', response.ok);
+                
+                if (response.ok) {
+                    const payments = await response.json();
+                    console.log('Payments received:', payments);
+                    
+                    statusDiv.innerHTML = `<p class="success">Successfully loaded ${payments.length} payments</p>`;
+                    
+                    if (payments.length === 0) {
+                        paymentsDiv.innerHTML = '<p>No unverified payments found</p>';
+                    } else {
+                        const paymentsHtml = payments.map(payment => `
+                            <div class="payment-item">
+                                <h4>${payment.studentName} (${payment.studentId})</h4>
+                                <p><strong>Type:</strong> ${payment.paymentType}</p>
+                                <p><strong>Amount:</strong> $${payment.amount}</p>
+                                <p><strong>Period:</strong> ${payment.monthOrInterval}</p>
+                                <p><strong>Email:</strong> ${payment.studentEmail}</p>
+                            </div>
+                        `).join('');
+                        
+                        paymentsDiv.innerHTML = paymentsHtml;
+                    }
+                } else {
+                    const errorText = await response.text();
+                    console.error('Response error:', errorText);
+                    statusDiv.innerHTML = `<p class="error">Error: ${response.status} ${response.statusText}</p><p>${errorText}</p>`;
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                statusDiv.innerHTML = `<p class="error">Network error: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

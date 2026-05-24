@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Hall Management System</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar" id="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>🏠 Hall Management</h2>
+            </div>
+            <div class="nav-menu" id="navMenu">
+                <a href="dashboard_student.html" class="nav-link active">
+                    <span class="nav-icon">📊</span>
+                    <span>Dashboard</span>
+                </a>
+                <a href="room_selection.html" class="nav-link">
+                    <span class="nav-icon">🏠</span>
+                    <span>Room Selection</span>
+                </a>
+                <a href="payments.html" class="nav-link">
+                    <span class="nav-icon">💳</span>
+                    <span>Payments</span>
+                </a>
+                <a href="notices.html" class="nav-link">
+                    <span class="nav-icon">📢</span>
+                    <span>Notices</span>
+                </a>
+                <a href="complaints.html" class="nav-link">
+                    <span class="nav-icon">📝</span>
+                    <span>Complaints</span>
+                </a>
+            </div>
+            <div class="nav-actions">
+                <button class="btn btn-ghost btn-sm" onclick="toggleTheme()" title="Toggle theme">
+                    <span id="theme-icon">🌙</span>
+                </button>
+                <div class="user-menu">
+                    <button class="btn btn-ghost user-avatar" onclick="toggleUserMenu()">
+                        <span class="avatar-icon">👤</span>
+                        <span class="user-name" id="navUserName">User</span>
+                        <span class="dropdown-arrow">▼</span>
+                    </button>
+                    <div class="user-dropdown" id="userDropdown">
+                        <a href="#" onclick="editProfile()">Edit Profile</a>
+                        <a href="#" onclick="logout()">Logout</a>
+                    </div>
+                </div>
+                <button class="mobile-menu-toggle btn btn-ghost" onclick="toggleMobileMenu()" id="mobileMenuToggle">
+                    <span class="hamburger"></span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Welcome Header -->
+        <div class="dashboard-header">
+            <div class="welcome-section">
+                <div class="welcome-text">
+                    <h1>Welcome back, <span id="userName" class="gradient-text">Student</span>! 👋</h1>
+                    <p>Here's what's happening in your hall today</p>
+                </div>
+                <div class="welcome-stats">
+                    <div class="stat-badge">
+                        <span class="stat-icon">⭐</span>
+                        <div class="stat-info">
+                            <span class="stat-value" id="headerTotalPoints">0</span>
+                            <span class="stat-label">Total Points</span>
+                        </div>
+                    </div>
+                    <div class="stat-badge">
+                        <span class="stat-icon">🏠</span>
+                        <div class="stat-info">
+                            <span class="stat-value" id="headerRoomNumber">-</span>
+                            <span class="stat-label">Room</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions-section">
+            <div class="section-header">
+                <h2>Quick Actions</h2>
+                <p>Get things done faster</p>
+            </div>
+            <div class="action-grid-modern">
+                <a href="room_selection.html" class="action-card-modern">
+                    <div class="card-icon">🏠</div>
+                    <div class="card-content">
+                        <h3>Room Selection</h3>
+                        <p>Create or join groups for room allocation</p>
+                    </div>
+                    <div class="card-arrow">→</div>
+                </a>
+                <a href="payments.html" class="action-card-modern">
+                    <div class="card-icon">💳</div>
+                    <div class="card-content">
+                        <h3>Payments</h3>
+                        <p>Manage your hall fees and payments</p>
+                    </div>
+                    <div class="card-arrow">→</div>
+                </a>
+                <a href="notices.html" class="action-card-modern">
+                    <div class="card-icon">📢</div>
+                    <div class="card-content">
+                        <h3>Notices</h3>
+                        <p>Stay updated with announcements</p>
+                    </div>
+                    <div class="card-arrow">→</div>
+                </a>
+                <a href="complaints.html" class="action-card-modern">
+                    <div class="card-icon">📝</div>
+                    <div class="card-content">
+                        <h3>Complaints</h3>
+                        <p>Submit and track your issues</p>
+                    </div>
+                    <div class="card-arrow">→</div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Main Dashboard Grid -->
+        <div class="dashboard-main">
+            <div class="dashboard-left">
+                <!-- Profile Card -->
+                <div class="card card-elevated profile-card">
+                    <div class="card-header">
+                        <div class="profile-header">
+                            <div class="profile-avatar">
+                                <span class="avatar-large">👤</span>
+                            </div>
+                            <div class="profile-title">
+                                <h3>Profile Information</h3>
+                                <p>Your personal details</p>
+                            </div>
+                        </div>
+                        <div class="card-actions">
+                            <button class="btn btn-ghost btn-sm" onclick="editProfile()">
+                                <span>✏️</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="profile-info-modern" id="profileInfo">
+                            <div class="info-group">
+                                <div class="info-item">
+                                    <span class="info-icon">🆔</span>
+                                    <div class="info-content">
+                                        <label>Student ID</label>
+                                        <span id="studentId">-</span>
+                                    </div>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-icon">👤</span>
+                                    <div class="info-content">
+                                        <label>Full Name</label>
+                                        <span id="name">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="info-group">
+                                <div class="info-item">
+                                    <span class="info-icon">📧</span>
+                                    <div class="info-content">
+                                        <label>Email</label>
+                                        <span id="email">-</span>
+                                    </div>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-icon">📱</span>
+                                    <div class="info-content">
+                                        <label>Phone</label>
+                                        <span id="phone">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="info-group">
+                                <div class="info-item full-width">
+                                    <span class="info-icon">🏠</span>
+                                    <div class="info-content">
+                                        <label>Address</label>
+                                        <span id="address">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="info-group">
+                                <div class="info-item">
+                                    <span class="info-icon">🚪</span>
+                                    <div class="info-content">
+                                        <label>Room Number</label>
+                                        <span id="roomNumber" class="room-status">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="points-breakdown">
+                                <h4>Points Breakdown</h4>
+                                <div class="points-grid">
+                                    <div class="point-item">
+                                        <span class="point-label">Base Points (Batch)</span>
+                                        <span class="point-value" id="pointsBase">-</span>
+                                    </div>
+                                    <div class="point-item">
+                                        <span class="point-label">Dining Fee Points</span>
+                                        <span class="point-value" id="diningFeePoints">-</span>
+                                    </div>
+                                    <div class="point-item total-points">
+                                        <span class="point-label">Total Points</span>
+                                        <span class="point-value" id="totalPoints">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- My Groups Card -->
+                <div class="card card-elevated">
+                    <div class="card-header">
+                        <h3>My Groups</h3>
+                        <p>Your room selection groups</p>
+                        <div class="card-actions">
+                            <button class="btn btn-ghost btn-sm" onclick="loadMyGroups()">
+                                <span>🔄</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="myGroups">
+                            <div class="loading-modern">
+                                <div class="loading-spinner"></div>
+                                <span>Loading groups...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-right">
+                <!-- Recent Notices Card -->
+                <div class="card card-elevated">
+                    <div class="card-header">
+                        <h3>Recent Notices</h3>
+                        <p>Latest announcements</p>
+                        <div class="card-actions">
+                            <a href="notices.html" class="btn btn-ghost btn-sm">
+                                <span>View All</span>
+                                <span>→</span>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="recentNotices">
+                            <div class="loading-modern">
+                                <div class="loading-spinner"></div>
+                                <span>Loading notices...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Activity Card -->
+                <div class="card card-elevated">
+                    <div class="card-header">
+                        <h3>Recent Activity</h3>
+                        <p>Your latest actions</p>
+                    </div>
+                    <div class="card-body">
+                        <div class="activity-list" id="recentActivity">
+                            <div class="activity-item">
+                                <div class="activity-icon">👋</div>
+                                <div class="activity-content">
+                                    <span class="activity-text">Welcome to the Hall Management System!</span>
+                                    <span class="activity-time">Just now</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Edit Modal -->
+    <div id="profileModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit Profile</h3>
+                <span class="close" onclick="closeProfileModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="profileForm">
+                    <div class="form-group">
+                        <label for="editName">Name</label>
+                        <input type="text" id="editName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editAddress">Address</label>
+                        <textarea id="editAddress" rows="3" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="editPhone">Phone</label>
+                        <input type="tel" id="editPhone" pattern="[0-9]{11}" maxlength="11" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeProfileModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Check authentication
+        if (!localStorage.getItem('token')) {
+            window.location.href = 'login.html';
+        }
+
+        // Load dashboard data
+        document.addEventListener('DOMContentLoaded', function() {
+            loadProfile();
+            loadRecentNotices();
+            loadMyGroups();
+        });
+
+        async function loadProfile() {
+            try {
+                const response = await fetch('http://localhost:8080/api/student/profile', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const profile = await response.json();
+                    document.getElementById('studentId').textContent = profile.studentId;
+                    document.getElementById('name').textContent = profile.name;
+                    document.getElementById('email').textContent = profile.universityEmail;
+                    document.getElementById('phone').textContent = profile.phone;
+                    document.getElementById('address').textContent = profile.address;
+                    document.getElementById('roomNumber').textContent = profile.roomNumber || 'Not assigned';
+                    document.getElementById('pointsBase').textContent = profile.pointsBase || 0;
+                    document.getElementById('diningFeePoints').textContent = profile.diningFeePoints || 0;
+                    document.getElementById('totalPoints').textContent = profile.totalPoints || 0;
+                    
+                    // Update welcome message with name
+                    document.getElementById('userName').textContent = profile.name;
+                    document.getElementById('navUserName').textContent = profile.name;
+                    
+                    // Update header stats
+                    document.getElementById('headerTotalPoints').textContent = profile.totalPoints || 0;
+                    document.getElementById('headerRoomNumber').textContent = profile.roomNumber || 'Not assigned';
+                    
+                    // Update room status styling
+                    const roomNumberEl = document.getElementById('roomNumber');
+                    const headerRoomEl = document.getElementById('headerRoomNumber');
+                    if (profile.roomNumber) {
+                        roomNumberEl.classList.add('assigned');
+                        headerRoomEl.classList.add('assigned');
+                    } else {
+                        roomNumberEl.classList.add('not-assigned');
+                        headerRoomEl.classList.add('not-assigned');
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+            }
+        }
+
+        async function loadRecentNotices() {
+            try {
+                const notices = await App.AdminAPI.getAllNotices();
+                const noticesHtml = notices.slice(0, 3).map(notice => `
+                    <div class="notice-item">
+                        <h4>${notice.title}</h4>
+                        <p>${notice.description}</p>
+                        <small>${new Date(notice.postedAt).toLocaleDateString()}</small>
+                    </div>
+                `).join('');
+                
+                document.getElementById('recentNotices').innerHTML = noticesHtml || '<p>No notices available</p>';
+            } catch (error) {
+                console.error('Error loading notices:', error);
+                document.getElementById('recentNotices').innerHTML = '<p>Error loading notices</p>';
+            }
+        }
+
+        async function loadMyGroups() {
+            try {
+                const response = await fetch('http://localhost:8080/api/groups/my', {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    // Remove duplicates by groupId (creator is also a member)
+                    const allGroupsMap = new Map();
+                    [...data.createdGroups, ...data.memberGroups].forEach(group => {
+                        allGroupsMap.set(group.groupId, group);
+                    });
+                    const allGroups = Array.from(allGroupsMap.values());
+                    
+                    const groupsHtml = allGroups.map(group => `
+                        <div class="group-item">
+                            <div class="group-header">
+                                <h4>Group ${group.groupId}</h4>
+                                <span class="group-status ${group.preferencesSubmittedAt ? 'submitted' : 'pending'}">
+                                    ${group.preferencesSubmittedAt ? 'Ready' : 'Pending'}
+                                </span>
+                            </div>
+                            <div class="group-details">
+                                <p><strong>Members:</strong> ${group.members.length}/4</p>
+                                <p><strong>Total Points:</strong> ${group.totalPoints}</p>
+                                <p><strong>Creator:</strong> ${group.creator.name}</p>
+                                ${group.members.length === 4 ? 
+                                    `<p><strong>Status:</strong> ${group.preferencesSubmittedAt ? 'Preferences Submitted ✅' : 'Awaiting Room Preferences ⏳'}</p>` :
+                                    `<p><strong>Status:</strong> Need ${4 - group.members.length} more members</p>`
+                                }
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    document.getElementById('myGroups').innerHTML = groupsHtml || `
+                        <div class="no-groups">
+                            <p>You are not in any groups yet.</p>
+                            <a href="room_selection.html" class="btn btn-primary btn-sm">Go to Room Selection</a>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('myGroups').innerHTML = '<p>Error loading groups</p>';
+            }
+        }
+
+        function editProfile() {
+            document.getElementById('editName').value = document.getElementById('name').textContent;
+            document.getElementById('editAddress').value = document.getElementById('address').textContent;
+            document.getElementById('editPhone').value = document.getElementById('phone').textContent;
+            document.getElementById('profileModal').style.display = 'block';
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profileModal').style.display = 'none';
+        }
+
+        async function saveProfile() {
+            const profileData = {
+                name: document.getElementById('editName').value,
+                address: document.getElementById('editAddress').value,
+                phone: document.getElementById('editPhone').value
+            };
+
+            try {
+                const response = await fetch('http://localhost:8080/api/student/profile', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify(profileData)
+                });
+
+                if (response.ok) {
+                    showNotification('Profile updated successfully', 'success');
+                    closeProfileModal();
+                    loadProfile();
+                } else {
+                    showNotification('Failed to update profile', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error', 'error');
+            }
+        }
+
+        function toggleUserMenu() {
+            const dropdown = document.getElementById('userDropdown');
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function toggleMobileMenu() {
+            const navMenu = document.getElementById('navMenu');
+            const mobileToggle = document.getElementById('mobileMenuToggle');
+            
+            navMenu.classList.toggle('mobile-open');
+            mobileToggle.classList.toggle('active');
+        }
+
+        function logout() {
+            localStorage.clear();
+            showNotification('Logged out successfully', 'success');
+            setTimeout(() => {
+                window.location.href = 'login.html';
+            }, 1000);
+        }
+
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', function(event) {
+            const userMenu = document.querySelector('.user-menu');
+            const userDropdown = document.getElementById('userDropdown');
+            
+            if (!userMenu.contains(event.target)) {
+                userDropdown.style.display = 'none';
+            }
+        });
+
+        // Add scroll effect to navbar
+        window.addEventListener('scroll', function() {
+            const navbar = document.getElementById('navbar');
+            if (window.scrollY > 20) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Test</title>
+</head>
+<body>
+    <h1>Complaints API Test</h1>
+    <div id="result"></div>
+    
+    <script>
+        // Get token from localStorage (you need to login first)
+        const token = localStorage.getItem('token');
+        const role = localStorage.getItem('role');
+        
+        document.getElementById('result').innerHTML = `
+            <p>Token: ${token ? 'Present' : 'Missing'}</p>
+            <p>Role: ${role}</p>
+        `;
+        
+        if (token) {
+            fetch('http://localhost:8080/api/admin/complaints', {
+                headers: {
+                    'Authorization': 'Bearer ' + token
+                }
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                if (response.ok) {
+                    return response.json();
+                } else {
+                    return response.text().then(text => Promise.reject(text));
+                }
+            })
+            .then(data => {
+                console.log('Data:', data);
+                document.getElementById('result').innerHTML += `
+                    <h3>Success!</h3>
+                    <p>Complaints found: ${data.length}</p>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('result').innerHTML += `
+                    <h3>Error!</h3>
+                    <p>${error}</p>
+                `;
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complaints - Hall Management System</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar" id="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h2>Hall Management</h2>
+            </div>
+            <div class="nav-menu" id="navMenu">
+                <!-- Navigation will be populated dynamically based on role -->
+            </div>
+            <div class="nav-actions">
+                <button class="btn btn-ghost" onclick="toggleTheme()">
+                    <span class="nav-icon">🌙</span>
+                </button>
+                <div class="mobile-menu-toggle" id="mobileMenuToggle" onclick="toggleMobileMenu()">
+                    <div class="hamburger"></div>
+                </div>
+                <div class="user-menu">
+                    <div class="user-avatar" onclick="toggleUserMenu()">
+                        <span class="avatar-icon">👤</span>
+                        <span class="user-name" id="navUserName">User</span>
+                        <span class="dropdown-arrow">▼</span>
+                    </div>
+                    <div class="user-dropdown" id="userDropdown">
+                        <a href="#" onclick="logout()">
+                            <span class="nav-icon">🚪</span>
+                            Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header-modern" id="pageHeader">
+            <!-- Page title will be populated based on role -->
+        </div>
+
+        <div class="complaints-layout" id="complaintsContent">
+            <!-- Content will be populated based on role -->
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        // Check authentication
+        if (!localStorage.getItem('token')) {
+            window.location.href = 'login.html';
+        }
+
+        // Setup navigation based on role
+        function setupNavigation() {
+            const role = localStorage.getItem('role');
+            const navMenu = document.getElementById('navMenu');
+            const userName = localStorage.getItem('userName') || 'User';
+            
+            document.getElementById('navUserName').textContent = userName;
+            
+            if (role === 'ROLE_ADMIN') {
+                navMenu.innerHTML = `
+                    <a href="dashboard_admin.html" class="nav-link">
+                        <span class="nav-icon">📊</span>
+                        Dashboard
+                    </a>
+                    <a href="notices.html" class="nav-link">
+                        <span class="nav-icon">📢</span>
+                        Notices
+                    </a>
+                    <a href="complaints.html" class="nav-link active">
+                        <span class="nav-icon">📝</span>
+                        Complaints
+                    </a>
+                `;
+            } else {
+                navMenu.innerHTML = `
+                    <a href="dashboard_student.html" class="nav-link">
+                        <span class="nav-icon">📊</span>
+                        Dashboard
+                    </a>
+                    <a href="room_selection.html" class="nav-link">
+                        <span class="nav-icon">🏠</span>
+                        Room Selection
+                    </a>
+                    <a href="payments.html" class="nav-link">
+                        <span class="nav-icon">💳</span>
+                        Payments
+                    </a>
+                    <a href="notices.html" class="nav-link">
+                        <span class="nav-icon">📢</span>
+                        Notices
+                    </a>
+                    <a href="complaints.html" class="nav-link active">
+                        <span class="nav-icon">📝</span>
+                        Complaints
+                    </a>
+                `;
+            }
+        }
+
+        // Setup page content based on role
+        function setupPageContent() {
+            const role = localStorage.getItem('role');
+            const pageHeader = document.getElementById('pageHeader');
+            const complaintsContent = document.getElementById('complaintsContent');
+            
+            if (role === 'ROLE_ADMIN') {
+                pageHeader.innerHTML = `
+                    <div class="page-title">
+                        <div class="title-icon">📝</div>
+                        <div class="title-content">
+                            <h1>Complaints Management</h1>
+                            <p>View and manage student complaints</p>
+                        </div>
+                    </div>
+                    <div class="page-actions">
+                        <div class="search-container">
+                            <input type="text" id="searchComplaints" class="search-input" placeholder="Search complaints...">
+                            <button class="btn btn-ghost" onclick="loadComplaints()">
+                                <span>🔄</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                complaintsContent.innerHTML = `
+                    <div class="complaints-main">
+                        <div class="stats-overview">
+                            <div class="stat-card">
+                                <div class="stat-icon pending">📋</div>
+                                <div class="stat-info">
+                                    <h3 id="pendingCount">0</h3>
+                                    <p>Pending Complaints</p>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon resolved">✅</div>
+                                <div class="stat-info">
+                                    <h3 id="resolvedCount">0</h3>
+                                    <p>Resolved Complaints</p>
+                                </div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-icon total">📊</div>
+                                <div class="stat-info">
+                                    <h3 id="totalCount">0</h3>
+                                    <p>Total Complaints</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card card-elevated">
+                            <div class="card-header">
+                                <h3>All Complaints</h3>
+                                <p>Manage student complaints and issues</p>
+                                <div class="card-actions">
+                                    <select id="statusFilter" class="form-control" style="width: auto;">
+                                        <option value="">All Status</option>
+                                        <option value="PENDING">Pending</option>
+                                        <option value="RESOLVED">Resolved</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div id="complaintsList">
+                                    <div class="loading-modern">
+                                        <div class="loading-spinner"></div>
+                                        <span>Loading complaints...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                pageHeader.innerHTML = `
+                    <div class="page-title">
+                        <div class="title-icon">📝</div>
+                        <div class="title-content">
+                            <h1>My Complaints</h1>
+                            <p>Submit and track your complaints</p>
+                        </div>
+                    </div>
+                    <div class="page-actions">
+                        <button class="btn btn-primary" onclick="openComplaintModal()">
+                            <span>➕</span>
+                            New Complaint
+                        </button>
+                    </div>
+                `;
+                
+                complaintsContent.innerHTML = `
+                    <div class="complaints-student">
+                        <div class="quick-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Active Complaints</span>
+                                <span class="stat-value" id="activeCount">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Resolved</span>
+                                <span class="stat-value" id="resolvedCountStudent">0</span>
+                            </div>
+                        </div>
+                        
+                        <div class="card card-elevated">
+                            <div class="card-header">
+                                <h3>My Complaints History</h3>
+                                <p>Track the status of your submitted complaints</p>
+                                <div class="card-actions">
+                                    <button class="btn btn-ghost btn-sm" onclick="loadComplaints()">
+                                        <span>🔄</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div id="complaintsList">
+                                    <div class="loading-modern">
+                                        <div class="loading-spinner"></div>
+                                        <span>Loading complaints...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- New Complaint Modal -->
+                    <div id="complaintModal" class="modal">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h3>Submit New Complaint</h3>
+                                <span class="close" onclick="closeComplaintModal()">&times;</span>
+                            </div>
+                            <div class="modal-body">
+                                <form id="complaintForm">
+                                    <div class="form-group required">
+                                        <label for="complaintDescription">Description</label>
+                                        <textarea id="complaintDescription" name="description" rows="6" placeholder="Describe your complaint in detail. Be specific about the issue, when it occurred, and any relevant details..." required></textarea>
+                                        <small class="help-text">Provide as much detail as possible to help us address your concern</small>
+                                        <small id="description-error" class="error-message" style="display: none;"></small>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-ghost" onclick="closeComplaintModal()">Cancel</button>
+                                <button class="btn btn-primary" onclick="submitComplaint()">
+                                    <span class="btn-text">Submit Complaint</span>
+                                    <div class="btn-loader" style="display: none;">
+                                        <div class="spinner"></div>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Load page data
+        document.addEventListener('DOMContentLoaded', function() {
+            setupNavigation();
+            setupPageContent();
+            loadComplaints();
+            
+            // Setup form submission for students only
+            if (localStorage.getItem('role') !== 'ROLE_ADMIN') {
+                setupComplaintForm();
+            }
+        });
+
+        // Modal functions
+        function openComplaintModal() {
+            document.getElementById('complaintModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeComplaintModal() {
+            document.getElementById('complaintModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+            document.getElementById('complaintForm').reset();
+            clearFieldError('description');
+        }
+
+        function showFieldError(fieldId, message) {
+            const errorElement = document.getElementById(`${fieldId}-error`);
+            if (errorElement) {
+                errorElement.textContent = message;
+                errorElement.style.display = 'block';
+            }
+        }
+
+        function clearFieldError(fieldId) {
+            const errorElement = document.getElementById(`${fieldId}-error`);
+            if (errorElement) {
+                errorElement.style.display = 'none';
+            }
+        }
+
+        function showLoader() {
+            const button = document.querySelector('#complaintModal .btn-primary');
+            const btnText = button.querySelector('.btn-text');
+            const btnLoader = button.querySelector('.btn-loader');
+            
+            button.disabled = true;
+            btnText.style.display = 'none';
+            btnLoader.style.display = 'flex';
+        }
+
+        function hideLoader() {
+            const button = document.querySelector('#complaintModal .btn-primary');
+            const btnText = button.querySelector('.btn-text');
+            const btnLoader = button.querySelector('.btn-loader');
+            
+            button.disabled = false;
+            btnText.style.display = 'block';
+            btnLoader.style.display = 'none';
+        }
+
+        async function submitComplaint() {
+            const description = document.getElementById('complaintDescription').value.trim();
+            
+            // Validation
+            if (!description) {
+                showFieldError('description', 'Please provide a description of your complaint');
+                return;
+            }
+            
+            if (description.length < 10) {
+                showFieldError('description', 'Please provide more details (at least 10 characters)');
+                return;
+            }
+            
+            clearFieldError('description');
+            showLoader();
+
+            try {
+                const response = await fetch('http://localhost:8080/api/student/complaints', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    },
+                    body: JSON.stringify({ description })
+                });
+
+                if (response.ok) {
+                    showNotification('Complaint submitted successfully! We will review it shortly.', 'success');
+                    closeComplaintModal();
+                    loadComplaints();
+                } else {
+                    const result = await response.json();
+                    showNotification(result.error || 'Failed to submit complaint', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error. Please try again.', 'error');
+            } finally {
+                hideLoader();
+            }
+        }
+
+        // Admin function to resolve complaints
+        async function resolveComplaint(complaintId) {
+            try {
+                const response = await fetch(`http://localhost:8080/api/admin/complaints/${complaintId}/resolve`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    showNotification('Complaint resolved successfully', 'success');
+                    loadComplaints();
+                } else {
+                    const result = await response.json();
+                    showNotification(result.error || 'Failed to resolve complaint', 'error');
+                }
+            } catch (error) {
+                showNotification('Network error', 'error');
+            }
+        }
+
+        async function loadComplaints() {
+            const role = localStorage.getItem('role');
+            const endpoint = role === 'ROLE_ADMIN' ? 
+                'http://localhost:8080/api/admin/complaints' : 
+                'http://localhost:8080/api/student/complaints';
+
+            try {
+                const response = await fetch(endpoint, {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('token')
+                    }
+                });
+
+                if (response.ok) {
+                    const complaints = await response.json();
+                    updateStats(complaints, role);
+                    renderComplaints(complaints, role);
+                } else {
+                    document.getElementById('complaintsList').innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">❌</div>
+                            <h3>Error Loading Complaints</h3>
+                            <p>Unable to load complaints. Please try again.</p>
+                            <button class="btn btn-outline" onclick="loadComplaints()">Retry</button>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('complaintsList').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🌐</div>
+                        <h3>Network Error</h3>
+                        <p>Please check your connection and try again.</p>
+                        <button class="btn btn-outline" onclick="loadComplaints()">Retry</button>
+                    </div>
+                `;
+            }
+        }
+
+        function updateStats(complaints, role) {
+            if (role === 'ROLE_ADMIN') {
+                const pending = complaints.filter(c => c.status === 'PENDING').length;
+                const resolved = complaints.filter(c => c.status === 'RESOLVED').length;
+                
+                document.getElementById('pendingCount').textContent = pending;
+                document.getElementById('resolvedCount').textContent = resolved;
+                document.getElementById('totalCount').textContent = complaints.length;
+            } else {
+                const active = complaints.filter(c => c.status === 'PENDING').length;
+                const resolved = complaints.filter(c => c.status === 'RESOLVED').length;
+                
+                if (document.getElementById('activeCount')) {
+                    document.getElementById('activeCount').textContent = active;
+                    document.getElementById('resolvedCountStudent').textContent = resolved;
+                }
+            }
+        }
+
+        function renderComplaints(complaints, role) {
+            if (complaints.length === 0) {
+                document.getElementById('complaintsList').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📝</div>
+                        <h3>No Complaints Found</h3>
+                        <p>${role === 'ROLE_ADMIN' ? 'No student complaints to display.' : 'You haven\'t submitted any complaints yet.'}</p>
+                        ${role !== 'ROLE_ADMIN' ? '<button class="btn btn-primary" onclick="openComplaintModal()">Submit Your First Complaint</button>' : ''}
+                    </div>
+                `;
+                return;
+            }
+
+            const complaintsHtml = complaints.map(complaint => `
+                <div class="complaint-card ${complaint.status.toLowerCase()}">
+                    <div class="complaint-header">
+                        <div class="complaint-title">
+                            <h4>Complaint #${complaint.complaintId}</h4>
+                            <span class="complaint-date">${formatDate(complaint.submittedAt)}</span>
+                        </div>
+                        <div class="complaint-status">
+                            <span class="status-badge ${complaint.status.toLowerCase()}">
+                                ${complaint.status === 'PENDING' ? '⏳' : '✅'} ${complaint.status}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="complaint-body">
+                        <div class="complaint-description">
+                            <p>${complaint.description}</p>
+                        </div>
+                        ${role === 'ROLE_ADMIN' && complaint.student ? `
+                            <div class="student-info">
+                                <div class="student-avatar">👤</div>
+                                <div class="student-details">
+                                    <span class="student-name">${complaint.student.name}</span>
+                                    <span class="student-email">${complaint.student.email}</span>
+                                    <span class="student-id">ID: ${complaint.student.studentId}</span>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="complaint-footer">
+                        <div class="complaint-meta">
+                            <span class="meta-item">
+                                <span class="meta-icon">📅</span>
+                                Submitted: ${formatDateTime(complaint.submittedAt)}
+                            </span>
+                            ${complaint.resolvedAt ? `
+                                <span class="meta-item">
+                                    <span class="meta-icon">✅</span>
+                                    Resolved: ${formatDateTime(complaint.resolvedAt)}
+                                </span>
+                            ` : ''}
+                        </div>
+                        <div class="complaint-actions">
+                            ${role === 'ROLE_ADMIN' && complaint.status === 'PENDING' ? `
+                                <button class="btn btn-success btn-sm" onclick="resolveComplaint(${complaint.complaintId})">
+                                    <span>✅</span>
+                                    Mark Resolved
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('complaintsList').innerHTML = complaintsHtml;
+        }
+
+        function formatDate(dateString) {
+            return new Date(dateString).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+
+        function formatDateTime(dateString) {
+            return new Date(dateString).toLocaleString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function toggleUserMenu() {
+            const dropdown = document.getElementById('userDropdown');
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function toggleMobileMenu() {
+            const navMenu = document.getElementById('navMenu');
+            const mobileToggle = document.getElementById('mobileMenuToggle');
+            
+            navMenu.classList.toggle('mobile-open');
+            mobileToggle.classList.toggle('active');
+        }
+
+        function logout() {
+            localStorage.clear();
+            showNotification('Logged out successfully', 'success');
+            setTimeout(() => {
+                window.location.href = 'login.html';
+            }, 1000);
+        }
+
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', function(event) {
+            const userMenu = document.querySelector('.user-menu');
+            const userDropdown = document.getElementById('userDropdown');
+            
+            if (!userMenu.contains(event.target)) {
+                userDropdown.style.display = 'none';
+            }
+        });
+
+        // Add scroll effect to navbar
+        window.addEventListener('scroll', function() {
+            const navbar = document.getElementById('navbar');
+            if (window.scrollY > 20) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login Test</title>
+</head>
+<body>
+    <h1>Admin Authentication Test</h1>
+    <button onclick="setAuthAndGo()">Set Admin Auth & Go to Payments</button>
+    <button onclick="clearAuth()">Clear Auth</button>
+    <button onclick="checkAuth()">Check Current Auth</button>
+    
+    <div id="authStatus"></div>
+    
+    <script>
+        function setAuthAndGo() {
+            // Set authentication with fresh token
+            localStorage.setItem('token', 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbjFAaGFsbC5lZHUiLCJpYXQiOjE3NTgxNDM2MjMsImV4cCI6MTc1ODIzMDAyM30.5G7QeOoNDdjycs1LGY0SmiZ55AcP67D75koAa8u7HBY');
+            localStorage.setItem('role', 'ROLE_ADMIN');
+            localStorage.setItem('userEmail', 'admin1@hall.edu');
+            localStorage.setItem('userName', 'Admin One');
+            
+            console.log('Auth set successfully');
+            // Redirect to payments page
+            window.location.href = 'admin_payments.html';
+        }
+        
+        function clearAuth() {
+            localStorage.clear();
+            console.log('Auth cleared');
+            checkAuth();
+        }
+        
+        function checkAuth() {
+            const status = document.getElementById('authStatus');
+            status.innerHTML = `
+                <h3>Current Auth Status:</h3>
+                <p>Token: ${localStorage.getItem('token') ? 'Present' : 'Missing'}</p>
+                <p>Role: ${localStorage.getItem('role')}</p>
+                <p>Email: ${localStorage.getItem('userEmail')}</p>
+                <p>Name: ${localStorage.getItem('userName')}</p>
+            `;
+        }
+        
+        // Check auth on page load
+        window.onload = checkAuth;
+    </script>
+</body>
+</html>
